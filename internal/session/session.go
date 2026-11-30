@@ -231,9 +231,13 @@ func (s *Service) Create(ctx context.Context, spec Spec) (string, error) {
 	return name, nil
 }
 
+const commandSubmitDelay = 350 * time.Millisecond
+
 // SendCommand dispatches one user-authored command to an existing session's
-// active pane. It sends the command as a single tmux key argument, so shell
+// active pane. It sends the command as literal tmux input, so shell
 // metacharacters are interpreted by that pane's shell as entered by the user.
+// Codex treats a rapid character stream as a paste and suppresses an Enter
+// sent within its paste window; wait before sending Enter separately.
 func (s *Service) SendCommand(ctx context.Context, machine, name, command string) error {
 	if err := tmux.ValidateName(name); err != nil {
 		return errorf(CodeInvalid, "Choose an existing session.", "invalid session name")
@@ -263,7 +267,18 @@ func (s *Service) SendCommand(ctx context.Context, machine, name, command string
 		return errorf(CodeNotFound, "Choose a session that is still open.", "session is no longer available")
 	}
 	target := "=" + name + ":"
-	_, err = s.exec.Exec(ctx, machine, "tmux", "send-keys", "-l", "-t", target, command, ";", "send-keys", "-t", target, "Enter")
+	_, err = s.exec.Exec(ctx, machine, "tmux", "send-keys", "-l", "-t", target, command)
+	if err != nil {
+		return s.remoteError(err)
+	}
+	timer := time.NewTimer(commandSubmitDelay)
+	defer timer.Stop()
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-timer.C:
+	}
+	_, err = s.exec.Exec(ctx, machine, "tmux", "send-keys", "-t", target, "Enter")
 	if err != nil {
 		return s.remoteError(err)
 	}

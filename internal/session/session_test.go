@@ -108,6 +108,40 @@ func TestSendCommandWaitsPastCodexPasteWindowBeforeEnter(t *testing.T) {
 	}
 }
 
+func TestSendCommandDoesNotSubmitAfterTextFailureOrCancellation(t *testing.T) {
+	t.Run("text failure", func(t *testing.T) {
+		boom := errors.New("text send failed")
+		f := &fakeExec{handler: func(args []string) error {
+			if args[0] == "tmux" {
+				return boom
+			}
+			return nil
+		}}
+		if err := newSvc(f, okHost("nudge")).SendCommand(context.Background(), "host", "nudge", "hello"); err == nil {
+			t.Fatal("expected text send failure")
+		}
+		if got := f.tmuxCalls(); len(got) != 1 {
+			t.Fatalf("tmux calls after text failure = %q, want text only", got)
+		}
+	})
+	t.Run("cancellation", func(t *testing.T) {
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+		f := &fakeExec{handler: func(args []string) error {
+			if args[0] == "tmux" {
+				cancel()
+			}
+			return nil
+		}}
+		if err := newSvc(f, okHost("nudge")).SendCommand(ctx, "host", "nudge", "hello"); !errors.Is(err, context.Canceled) {
+			t.Fatalf("error = %v, want context cancellation", err)
+		}
+		if got := f.tmuxCalls(); len(got) != 1 {
+			t.Fatalf("tmux calls after cancellation = %q, want text only", got)
+		}
+	})
+}
+
 type lifecycleRecorder struct{ calls []string }
 
 func (l *lifecycleRecorder) RenameSessionLink(_ context.Context, machine, oldName, newName string) error {
