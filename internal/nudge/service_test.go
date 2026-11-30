@@ -80,6 +80,29 @@ func TestReplaceSessionKillsThenCreatesExactNameThenSendsPrompt(t *testing.T) {
 	}
 }
 
+func TestReplaceSessionUsesYoloOnlyForCodex(t *testing.T) {
+	for _, tc := range []struct {
+		provider string
+		wantArgv []string
+	}{
+		{provider: "claude", wantArgv: []string{"claude"}},
+		{provider: "codex", wantArgv: []string{"codex", "--dangerously-bypass-approvals-and-sandbox"}},
+	} {
+		t.Run(tc.provider, func(t *testing.T) {
+			sessions := &recordingSessions{killErr: &session.Error{Code: session.CodeNotFound}}
+			svc := New(Config{Sessions: sessions})
+			if err := svc.replaceSession(context.Background(), store.WindowNudgeOccurrence{
+				MachineID: "server-a", Directory: "/home/dev/project", Provider: tc.provider,
+			}); err != nil {
+				t.Fatal(err)
+			}
+			if !reflect.DeepEqual(sessions.spec.StartArgv, tc.wantArgv) {
+				t.Fatalf("provider argv = %q, want %q", sessions.spec.StartArgv, tc.wantArgv)
+			}
+		})
+	}
+}
+
 func TestReplaceSessionStopsOnKillOrCreateError(t *testing.T) {
 	for _, tc := range []struct {
 		name string
