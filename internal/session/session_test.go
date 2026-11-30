@@ -5,10 +5,12 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"reflect"
 	"slices"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"hostbud/internal/inventory"
 	"hostbud/internal/sshx"
@@ -80,6 +82,30 @@ func okHost(sessions ...string) *fakeTracker {
 
 func newSvc(f *fakeExec, t *fakeTracker) *Service {
 	return New(f, Trackers{"host": t}, nil)
+}
+
+func TestSendCommandWaitsPastCodexPasteWindowBeforeEnter(t *testing.T) {
+	var sentAt []time.Time
+	f := &fakeExec{handler: func(args []string) error {
+		if len(args) > 1 && args[0] == "tmux" && args[1] == "send-keys" {
+			sentAt = append(sentAt, time.Now())
+		}
+		return nil
+	}}
+	command := "Reply with READY."
+	if err := newSvc(f, okHost("nudge")).SendCommand(context.Background(), "host", "nudge", command); err != nil {
+		t.Fatal(err)
+	}
+	want := [][]string{
+		{"tmux", "send-keys", "-l", "-t", "=nudge:", command},
+		{"tmux", "send-keys", "-t", "=nudge:", "Enter"},
+	}
+	if got := f.tmuxCalls(); !reflect.DeepEqual(got, want) {
+		t.Fatalf("tmux calls = %q, want separate text and Enter calls %q", got, want)
+	}
+	if gap := sentAt[1].Sub(sentAt[0]); gap < 300*time.Millisecond {
+		t.Fatalf("text-to-Enter gap = %s, want at least 300ms", gap)
+	}
 }
 
 type lifecycleRecorder struct{ calls []string }
