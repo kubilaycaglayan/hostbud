@@ -51,4 +51,23 @@ describe('WindowNudgeDialog', () => {
     expect(calls.filter((call) => call.method === 'PUT')).toHaveLength(1)
     expect(calls.filter((call) => call.method === 'PUT')[0].body).toMatchObject({ enabled: false })
   })
+
+  it('discloses unrestricted Codex access and confirms a switch from Claude', async () => {
+    const current = { ...disabled, enabled: true, provider: 'claude', nextRunAt: '2026-11-27T01:00:00Z' }
+    const calls = stubFetch((method, path, body) => method === 'GET' ? { status: 200, body: current } : { status: 200, body: { ...current, ...(body as object) } })
+    mount(WindowNudgeDialog, { props: { open: true }, attachTo: document.body })
+    await flushPromises()
+    const provider = document.body.querySelector<HTMLSelectElement>('select')!
+    provider.value = 'codex'
+    provider.dispatchEvent(new Event('change'))
+    await flushPromises()
+    expect(document.body.textContent).toContain('unrestricted command access')
+    byText('Save')!.click()
+    await flushPromises()
+    expect(document.body.querySelector('[role="alertdialog"]')?.textContent).toContain('without sandboxing or approval prompts')
+    expect(calls.filter((call) => call.method === 'PUT')).toEqual([])
+    byText('Confirm and enable')!.click()
+    await flushPromises()
+    expect(calls.filter((call) => call.method === 'PUT')[0].body).toMatchObject({ enabled: true, provider: 'codex' })
+  })
 })

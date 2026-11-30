@@ -282,9 +282,15 @@ func (s *Service) replaceSession(ctx context.Context, occurrence store.WindowNud
 			return err
 		}
 	}
+	startArgv := []string{occurrence.Provider}
+	if occurrence.Provider == "codex" {
+		// Codex's default sandbox cannot connect to the tmux socket, so it
+		// cannot perform the self-termination requested by the nudge prompt.
+		startArgv = append(startArgv, "--dangerously-bypass-approvals-and-sandbox")
+	}
 	name, err := s.sessions.Create(ctx, session.Spec{
 		Machine: occurrence.MachineID, Name: SessionName, Path: occurrence.Directory,
-		StartArgv: []string{occurrence.Provider}, ExactName: true,
+		StartArgv: startArgv, ExactName: true,
 	})
 	if err != nil {
 		return err

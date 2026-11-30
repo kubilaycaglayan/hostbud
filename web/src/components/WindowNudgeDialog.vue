@@ -42,7 +42,7 @@ function selected(path: string) {
 }
 
 async function save(allowEnable = false) {
-  if (enabled.value && !settings.value?.enabled && !allowEnable) {
+  if (enabled.value && (!settings.value?.enabled || (provider.value === 'codex' && settings.value?.provider !== 'codex')) && !allowEnable) {
     confirmEnable.value = true
     return
   }
@@ -130,6 +130,12 @@ function outcome(value?: WindowNudge['lastOutcome']) {
               class="rounded border border-border bg-bg px-2 py-2 text-base"
             ><option value="claude">Claude</option><option value="codex">Codex</option></select>
           </label>
+          <p
+            v-if="provider === 'codex'"
+            class="text-sm"
+          >
+            Codex runs without sandboxing or approval prompts, with unrestricted command access on the selected machine.
+          </p>
           <label class="flex flex-col gap-1">Daily UTC+03:00 times
             <select
               v-model="schedule"
@@ -198,6 +204,12 @@ function outcome(value?: WindowNudge['lastOutcome']) {
             </p>
             <p class="mt-1 text-sm">
               The first run waits for the next scheduled time. Missed times are skipped.
+            </p>
+            <p
+              v-if="provider === 'codex'"
+              class="mt-1 text-sm"
+            >
+              Codex will run without sandboxing or approval prompts so it can end its own tmux session.
             </p>
             <div class="mt-3 flex justify-end gap-2">
               <button

@@ -26,6 +26,7 @@ mkdir -p /home/dev/nudge-it /home/dev/bin
 cat > /home/dev/bin/codex <<'EOF'
 #!/bin/sh
 printf 'stub-started\n' >> /home/dev/nudge-it/provider.log
+printf 'stub-argv:%s\n' "$*" >> /home/dev/nudge-it/provider.log
 while IFS= read -r line; do printf '%s\n' "$line" >> /home/dev/nudge-it/input.log; done
 EOF
 chmod +x /home/dev/bin/codex
@@ -60,6 +61,7 @@ mkdir -p /home/dev/nudge-it/first /home/dev/nudge-it/selected`)
 	}
 	testenv.Sh(t, client, fmt.Sprintf("tmux has-session -t '=%s'", adjacent))
 	waitForRemoteText(t, client, "/home/dev/nudge-it/provider.log", "stub-started")
+	waitForRemoteText(t, client, "/home/dev/nudge-it/provider.log", "stub-argv:--dangerously-bypass-approvals-and-sandbox")
 	waitForRemoteText(t, client, "/home/dev/nudge-it/input.log", Prompt)
 }
 
