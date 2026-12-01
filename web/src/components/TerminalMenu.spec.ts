@@ -11,10 +11,10 @@ afterEach(() => {
   document.body.innerHTML = ''
 })
 
-function fakeTerm(selection = '', mouseTrackingMode = 'none') {
+function fakeTerm(selection = '', mouseTrackingMode = 'none', readSelection?: () => string) {
   return {
-    hasSelection: () => selection !== '',
-    getSelection: () => selection,
+    hasSelection: () => (readSelection?.() ?? selection) !== '',
+    getSelection: () => readSelection?.() ?? selection,
     modes: { mouseTrackingMode },
     paste: vi.fn(),
     selectAll: vi.fn(),
@@ -78,6 +78,30 @@ describe('TerminalMenu', () => {
     const notes = useNotesStore()
     expect(notes.dialog).toBe('edit')
     expect(notes.editing?.body).toBe('selected note body')
+  })
+
+  it('uses the text selected when the context menu opened, even if terminal focus clears it', async () => {
+    stubFetch((method) => method === 'GET' ? { status: 404, body: { error: 'nothing saved yet' } } : { status: 204 })
+    let selection = 'selection before menu focus'
+    await mountMenu(fakeTerm('', 'none', () => selection))
+    await rightClick()
+    selection = ''
+    await choose('Save as a note')
+    const { useNotesStore } = await import('@/stores/notes')
+    const notes = useNotesStore()
+    expect(notes.editing?.body).toBe('selection before menu focus')
+  })
+
+  it('keeps selected text visible and reports a retry when saved notes cannot load', async () => {
+    stubFetch(() => ({ status: 503, body: { error: 'unavailable' } }))
+    await mountMenu(fakeTerm('offline selected text'))
+    await rightClick()
+    await choose('Save as a note')
+    const { useNotesStore } = await import('@/stores/notes')
+    const notes = useNotesStore()
+    expect(notes.dialog).toBe('edit')
+    expect(notes.editing?.body).toBe('offline selected text')
+    expect(notes.error).toMatch(/not saved|retry/i)
   })
 
   it('Paste calls term.paste with the clipboard text, then refocuses the terminal', async () => {
