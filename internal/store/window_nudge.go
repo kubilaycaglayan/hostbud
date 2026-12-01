@@ -8,6 +8,7 @@ import (
 	"path"
 	"strings"
 	"time"
+	"unicode/utf8"
 )
 
 const (
@@ -17,6 +18,8 @@ const (
 	WindowNudgeSucceeded      = "succeeded"
 	WindowNudgeFailed         = "failed"
 	WindowNudgeInterrupted    = "interrupted"
+	DefaultWindowNudgePrompt  = "hi, please kill this tmux session window-nudge-chore"
+	MaxWindowNudgePromptLen   = 4000
 )
 
 var windowNudgeSchedules = map[string]bool{
@@ -34,6 +37,7 @@ type WindowNudge struct {
 	Directory   string     `json:"directory"`
 	Provider    string     `json:"provider"`
 	Schedule    string     `json:"schedule"`
+	Prompt      string     `json:"prompt"`
 	NextRunAt   *time.Time `json:"nextRunAt,omitempty"`
 	LastRunAt   *time.Time `json:"lastRunAt,omitempty"`
 	LastOutcome string     `json:"lastOutcome,omitempty"`
@@ -48,6 +52,7 @@ type WindowNudgeOccurrence struct {
 	Directory   string
 	Provider    string
 	Schedule    string
+	Prompt      string
 	Outcome     string
 	Detail      string
 }
@@ -66,6 +71,9 @@ func validateWindowNudge(n WindowNudge) error {
 	if !windowNudgeSchedules[n.Schedule] {
 		return errors.New("window nudge schedule is invalid")
 	}
+	if n.Prompt == "" || utf8.RuneCountInString(n.Prompt) > MaxWindowNudgePromptLen || strings.IndexByte(n.Prompt, 0) >= 0 {
+		return errors.New("window nudge prompt must be between 1 and 4000 characters")
+	}
 	if n.Enabled && n.NextRunAt == nil {
 		return errors.New("enabled window nudge requires a future occurrence")
 	}
@@ -78,11 +86,11 @@ func validateWindowNudge(n WindowNudge) error {
 // WindowNudge reads the singleton settings and latest result. An absent row
 // is represented by the disabled host/Codex default, ready for UI setup.
 func (s *Store) WindowNudge(ctx context.Context) (WindowNudge, error) {
-	n := WindowNudge{MachineID: HostMachineID, Provider: WindowNudgeProviderCodex, Schedule: "01-06-11-16-21"}
+	n := WindowNudge{MachineID: HostMachineID, Provider: WindowNudgeProviderCodex, Schedule: "01-06-11-16-21", Prompt: DefaultWindowNudgePrompt}
 	var next sql.NullTime
 	err := s.db.QueryRowContext(ctx, `
-		SELECT enabled, machine_id, directory, provider, schedule, next_run_at, updated_at
-		FROM window_nudge_settings WHERE id = 1`).Scan(&n.Enabled, &n.MachineID, &n.Directory, &n.Provider, &n.Schedule, &next, &n.UpdatedAt)
+		SELECT enabled, machine_id, directory, provider, schedule, prompt, next_run_at, updated_at
+		FROM window_nudge_settings WHERE id = 1`).Scan(&n.Enabled, &n.MachineID, &n.Directory, &n.Provider, &n.Schedule, &n.Prompt, &next, &n.UpdatedAt)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return n, err
 	}
@@ -122,13 +130,13 @@ func (s *Store) PutWindowNudge(ctx context.Context, n WindowNudge) (WindowNudge,
 		next = formatTime(n.NextRunAt.UTC())
 	}
 	_, err := s.db.ExecContext(ctx, `
-		INSERT INTO window_nudge_settings (id, machine_id, directory, provider, schedule, enabled, next_run_at, updated_at)
-		VALUES (1, $1, $2, $3, $4, $5, $6, $7)
+		INSERT INTO window_nudge_settings (id, machine_id, directory, provider, schedule, prompt, enabled, next_run_at, updated_at)
+		VALUES (1, $1, $2, $3, $4, $5, $6, $7, $8)
 		ON CONFLICT (id) DO UPDATE SET machine_id = excluded.machine_id,
 			directory = excluded.directory, provider = excluded.provider,
-			schedule = excluded.schedule, enabled = excluded.enabled,
+			schedule = excluded.schedule, prompt = excluded.prompt, enabled = excluded.enabled,
 			next_run_at = excluded.next_run_at, updated_at = excluded.updated_at`,
-		n.MachineID, n.Directory, n.Provider, n.Schedule, n.Enabled, next, formatTime(s.now()))
+		n.MachineID, n.Directory, n.Provider, n.Schedule, n.Prompt, n.Enabled, next, formatTime(s.now()))
 	if err != nil {
 		return WindowNudge{}, fmt.Errorf("save window nudge: %w", err)
 	}
@@ -148,8 +156,8 @@ func (s *Store) ClaimWindowNudgeOccurrence(ctx context.Context, due, next time.T
 	var enabled bool
 	var savedDue sql.NullTime
 	err = tx.QueryRowContext(ctx, `
-		SELECT enabled, machine_id, directory, provider, schedule, next_run_at
-		FROM window_nudge_settings WHERE id = 1 FOR UPDATE`).Scan(&enabled, &n.MachineID, &n.Directory, &n.Provider, &n.Schedule, &savedDue)
+		SELECT enabled, machine_id, directory, provider, schedule, prompt, next_run_at
+		FROM window_nudge_settings WHERE id = 1 FOR UPDATE`).Scan(&enabled, &n.MachineID, &n.Directory, &n.Provider, &n.Schedule, &n.Prompt, &savedDue)
 	if errors.Is(err, sql.ErrNoRows) || err == nil && (!enabled || !savedDue.Valid || !savedDue.Time.Equal(due) || due.After(s.now())) {
 		return WindowNudgeOccurrence{}, false, nil
 	}

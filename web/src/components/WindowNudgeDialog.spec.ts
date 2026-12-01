@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import WindowNudgeDialog from './WindowNudgeDialog.vue'
 import { stubFetch } from '@/test-utils'
 
-const disabled = { enabled: false, machineId: 'host', directory: '/home/dev', provider: 'codex', schedule: '01-06-11-16-21', updatedAt: '' }
+const disabled = { enabled: false, machineId: 'host', directory: '/home/dev', provider: 'codex', schedule: '01-06-11-16-21', prompt: 'hi, please kill this tmux session window-nudge-chore', updatedAt: '' }
 const buttons = () => [...document.body.querySelectorAll<HTMLButtonElement>('button')]
 const byText = (text: string) => buttons().find((button) => button.textContent?.trim() === text)
 
@@ -34,7 +34,19 @@ describe('WindowNudgeDialog', () => {
     expect(calls.filter((call) => call.method === 'PUT')).toEqual([])
     byText('Confirm and enable')!.click()
     await flushPromises()
-    expect(calls.filter((call) => call.method === 'PUT')).toEqual([{ method: 'PUT', path: '/api/window-nudge', body: { enabled: true, machineId: 'host', directory: '/home/dev', provider: 'claude', schedule: '05-10-15-20-00', skipFirst: true } }])
+    expect(calls.filter((call) => call.method === 'PUT')).toEqual([{ method: 'PUT', path: '/api/window-nudge', body: { enabled: true, machineId: 'host', directory: '/home/dev', provider: 'claude', schedule: '05-10-15-20-00', prompt: 'hi, please kill this tmux session window-nudge-chore', skipFirst: true } }])
+  })
+
+  it('edits and saves a multiline harness prompt', async () => {
+    const calls = stubFetch((method, path, body) => method === 'GET' ? { status: 200, body: disabled } : { status: 200, body: { ...disabled, ...(body as object) } })
+    mount(WindowNudgeDialog, { props: { open: true }, attachTo: document.body })
+    await flushPromises()
+    const field = document.body.querySelector<HTMLTextAreaElement>('textarea')!
+    field.value = 'Review this project.\nThen stop.'
+    field.dispatchEvent(new Event('input'))
+    byText('Save')!.click()
+    await flushPromises()
+    expect(calls.filter((call) => call.method === 'PUT')[0]?.body).toMatchObject({ prompt: 'Review this project.\nThen stop.' })
   })
 
   it('can disable without asking to kill or replace the current session', async () => {

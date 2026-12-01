@@ -112,7 +112,7 @@ describe('App shell', () => {
   it('fills the Window nudge app-bar button orange only while its schedule is enabled', async () => {
     signedIn()
     const store = useWindowNudgeStore()
-    store.settings = { enabled: false, machineId: 'host', directory: '/home/dev', provider: 'codex', schedule: '01-06-11-16-21', updatedAt: '' }
+    store.settings = { enabled: false, machineId: 'host', directory: '/home/dev', provider: 'codex', schedule: '01-06-11-16-21', prompt: 'hi, please kill this tmux session window-nudge-chore', updatedAt: '' }
     const wrapper = mount(App)
     await flushPromises()
     const button = wrapper.get('header button[aria-label="Window nudge"]')

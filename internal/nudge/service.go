@@ -7,7 +7,9 @@ import (
 	"log/slog"
 	"net/http"
 	"path"
+	"strings"
 	"time"
+	"unicode/utf8"
 
 	"hostbud/internal/events"
 	"hostbud/internal/session"
@@ -103,6 +105,12 @@ func (s *Service) PutSettings(ctx context.Context, input store.WindowNudge, skip
 		return store.WindowNudge{}, &Error{Status: http.StatusBadRequest, Message: "Choose Claude or Codex."}
 	}
 	input.Provider = provider
+	if input.Prompt == "" {
+		input.Prompt = store.DefaultWindowNudgePrompt
+	}
+	if utf8.RuneCountInString(input.Prompt) > store.MaxWindowNudgePromptLen || strings.IndexByte(input.Prompt, 0) >= 0 {
+		return store.WindowNudge{}, &Error{Status: http.StatusBadRequest, Message: "The prompt must be no more than 4,000 characters and cannot contain a NUL character."}
+	}
 	input.Directory = path.Clean(input.Directory)
 	if input.MachineID == "" || input.Directory == "." || !path.IsAbs(input.Directory) || len(input.Directory) > 4096 {
 		return store.WindowNudge{}, &Error{Status: http.StatusBadRequest, Message: "Choose a machine and an absolute directory."}
@@ -298,10 +306,8 @@ func (s *Service) replaceSession(ctx context.Context, occurrence store.WindowNud
 	if name != SessionName {
 		return fmt.Errorf("session service returned an unexpected name")
 	}
-	return s.sessions.SendCommand(ctx, occurrence.MachineID, name, promptForSession(name))
+	return s.sessions.SendCommand(ctx, occurrence.MachineID, name, occurrence.Prompt)
 }
-
-func promptForSession(name string) string { return "hi, please kill this tmux session " + name }
 
 func safeFailure(err error) string {
 	var sessionErr *session.Error

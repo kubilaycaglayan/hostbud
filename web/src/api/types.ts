@@ -235,6 +235,7 @@ export interface WindowNudge {
   directory: string
   provider: 'claude' | 'codex'
   schedule: string
+  prompt: string
   nextRunAt?: string
   lastRunAt?: string
   lastOutcome?: 'succeeded' | 'failed' | 'interrupted' | string

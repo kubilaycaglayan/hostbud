@@ -62,11 +62,11 @@ mkdir -p /home/dev/nudge-it/first /home/dev/nudge-it/selected`)
 	testenv.Sh(t, client, fmt.Sprintf("tmux has-session -t '=%s'", adjacent))
 	waitForRemoteText(t, client, "/home/dev/nudge-it/provider.log", "stub-started")
 	waitForRemoteText(t, client, "/home/dev/nudge-it/provider.log", "stub-argv:--dangerously-bypass-approvals-and-sandbox")
-	waitForRemoteText(t, client, "/home/dev/nudge-it/input.log", Prompt)
+	waitForRemoteText(t, client, "/home/dev/nudge-it/input.log", store.DefaultWindowNudgePrompt)
 }
 
 func storeOccurrence(directory string) store.WindowNudgeOccurrence {
-	return store.WindowNudgeOccurrence{MachineID: sshx.HostMachineID, Directory: directory, Provider: "codex", ScheduledAt: time.Now().UTC()}
+	return store.WindowNudgeOccurrence{MachineID: sshx.HostMachineID, Directory: directory, Provider: "codex", Prompt: store.DefaultWindowNudgePrompt, ScheduledAt: time.Now().UTC()}
 }
 
 func integrationDisplay(t *testing.T, client *sshx.Client, name, format string) string {

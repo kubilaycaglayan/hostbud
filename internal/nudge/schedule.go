@@ -11,7 +11,6 @@ import (
 
 const (
 	SessionName = "window-nudge-chore"
-	Prompt      = "hi, please kill this tmux session " + SessionName
 	UTCOffset   = 3 * time.Hour
 )
 

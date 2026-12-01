@@ -29,33 +29,35 @@ func TestIntegrationWindowNudgePersistsAndClaimsEachOccurrenceOnce(t *testing.T)
 	due, next := clock.Add(time.Hour), clock.Add(6*time.Hour)
 	settings, err := repo.PutWindowNudge(ctx, WindowNudge{
 		Enabled: true, MachineID: HostMachineID, Directory: "/home/dev/work/../app",
-		Provider: WindowNudgeProviderClaude, Schedule: "01-06-11-16-21", NextRunAt: &due,
+		Provider: WindowNudgeProviderClaude, Schedule: "01-06-11-16-21", Prompt: "custom prompt", NextRunAt: &due,
 	})
-	if err != nil || !settings.Enabled || settings.Directory != "/home/dev/app" || settings.NextRunAt == nil || !settings.NextRunAt.Equal(due) {
+	if err != nil || !settings.Enabled || settings.Directory != "/home/dev/app" || settings.NextRunAt == nil || !settings.NextRunAt.Equal(due) || settings.Prompt != "custom prompt" {
 		t.Fatalf("saved settings = %+v, %v", settings, err)
 	}
-	if _, err := repo.PutWindowNudge(ctx, WindowNudge{Enabled: true, MachineID: HostMachineID, Directory: "/home/dev", Provider: "claude", Schedule: "01-06-11-16-21", NextRunAt: &clock}); err == nil {
+	if _, err := repo.PutWindowNudge(ctx, WindowNudge{Enabled: true, MachineID: HostMachineID, Directory: "/home/dev", Provider: "claude", Schedule: "01-06-11-16-21", Prompt: "custom prompt", NextRunAt: &clock}); err == nil {
 		t.Fatal("accepted a due time that is not in the future")
 	}
 	clock = due
 	var claimed atomic.Int32
+	var claimedPrompt string
 	var wg sync.WaitGroup
 	for range 8 {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			_, ok, err := repo.ClaimWindowNudgeOccurrence(ctx, due, next)
+			occurrence, ok, err := repo.ClaimWindowNudgeOccurrence(ctx, due, next)
 			if err != nil {
 				t.Errorf("claim occurrence: %v", err)
 			}
 			if ok {
+				claimedPrompt = occurrence.Prompt
 				claimed.Add(1)
 			}
 		}()
 	}
 	wg.Wait()
-	if claimed.Load() != 1 {
-		t.Fatalf("successful claims = %d, want 1", claimed.Load())
+	if claimed.Load() != 1 || claimedPrompt != "custom prompt" {
+		t.Fatalf("successful claims = %d, prompt %q; want one claim with custom prompt", claimed.Load(), claimedPrompt)
 	}
 	if err := repo.FinishWindowNudgeOccurrence(ctx, due, WindowNudgeSucceeded, "Started Codex"); err != nil {
 		t.Fatal(err)

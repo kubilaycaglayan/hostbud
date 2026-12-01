@@ -14,6 +14,7 @@ const machineId = ref('host')
 const directory = ref('')
 const provider = ref<'claude' | 'codex'>('codex')
 const schedule = ref(schedules[0]!)
+const prompt = ref('hi, please kill this tmux session window-nudge-chore')
 const enabled = ref(false)
 const skipFirst = ref(false)
 const choosingDirectory = ref(false)
@@ -32,6 +33,7 @@ watch(open, async (shown) => {
   directory.value = current?.directory || ''
   provider.value = current?.provider || 'codex'
   schedule.value = current?.schedule || schedules[0]!
+  prompt.value = current?.prompt || 'hi, please kill this tmux session window-nudge-chore'
   enabled.value = current?.enabled || false
   skipFirst.value = false
 }, { immediate: true })
@@ -46,7 +48,7 @@ async function save(allowEnable = false) {
     confirmEnable.value = true
     return
   }
-  const ok = await store.save({ enabled: enabled.value, machineId: machineId.value, directory: directory.value, provider: provider.value, schedule: schedule.value, skipFirst: skipFirst.value })
+  const ok = await store.save({ enabled: enabled.value, machineId: machineId.value, directory: directory.value, provider: provider.value, schedule: schedule.value, prompt: prompt.value, skipFirst: skipFirst.value })
   if (ok) { open.value = false; confirmEnable.value = false }
   else message.value = store.loadError || 'Could not save window nudge settings.'
 }
@@ -146,6 +148,18 @@ function outcome(value?: WindowNudge['lastOutcome']) {
               :key="item"
               :value="item"
             >{{ item.split('-').join(' · ') }}</option></select>
+          </label>
+          <label class="flex flex-col gap-1">Prompt sent to the harness
+            <textarea
+              v-model="prompt"
+              autocomplete="off"
+              maxlength="4000"
+              rows="4"
+              required
+              class="rounded border border-border bg-bg px-2 py-2 text-base"
+              aria-describedby="window-nudge-prompt-help"
+            />
+            <span id="window-nudge-prompt-help" class="text-sm">Sent as written when each scheduled session starts. Up to 4,000 characters.</span>
           </label>
           <p
             v-if="settings?.enabled && nextRun"

@@ -14,6 +14,8 @@ V2-M15 (fixed-time window nudge) is implemented and deployed; see [V2-M15-tasks.
 
 V2-M16 (one-time first-occurrence skip for window nudge) is implemented and deployed; see [V2-M16-tasks.md](V2-M16-tasks.md) · [V2-M16-acceptance.md](V2-M16-acceptance.md). Browser run and owner check remain open. Docker cleanup was skipped because hostbud toolbox containers and warm test targets were active.
 
+V2-M17 (editable window nudge prompt) is implemented and deployed; see [V2-M17-tasks.md](V2-M17-tasks.md) · [V2-M17-acceptance.md](V2-M17-acceptance.md). E2E browser run and real-harness review remain open. Docker cleanup was skipped because production, toolbox and warm test target containers were active.
+
 ---
 
 ## V2-M13 — Servers (other SSH targets)
@@ -31,6 +33,10 @@ V2-M16 (one-time first-occurrence skip for window nudge) is implemented and depl
 ## V2-M16 — Skip first window nudge once
 
 **Goal.** Add an optional checkbox that skips only the next scheduled occurrence at save time and arms the following slot. Breakdown: [V2-M16-tasks.md](V2-M16-tasks.md); design: v2 §3 decision 16.
+
+## V2-M17 — Editable window nudge prompt
+
+**Goal.** Let the user edit the text sent to the selected harness for every scheduled nudge. Persist a multiline prompt up to 4,000 characters, preserve existing installs with the current prompt as default, and snapshot the prompt when an occurrence is claimed. Breakdown: [V2-M17-tasks.md](V2-M17-tasks.md); design: v2 §3 decision 17.
 
 ---
 

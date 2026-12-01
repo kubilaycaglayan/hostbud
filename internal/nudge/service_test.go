@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 
@@ -64,7 +65,7 @@ func TestReplaceSessionKillsThenCreatesExactNameThenSendsPrompt(t *testing.T) {
 	svc := New(Config{Sessions: sessions})
 	due := time.Date(2026, 11, 26, 10, 0, 0, 0, time.UTC)
 	err := svc.replaceSession(ctx, store.WindowNudgeOccurrence{
-		ScheduledAt: due, MachineID: "server-a", Directory: "/home/dev/project", Provider: "claude",
+		ScheduledAt: due, MachineID: "server-a", Directory: "/home/dev/project", Provider: "claude", Prompt: store.DefaultWindowNudgePrompt,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -75,8 +76,8 @@ func TestReplaceSessionKillsThenCreatesExactNameThenSendsPrompt(t *testing.T) {
 	if sessions.spec.Name != SessionName || sessions.spec.Machine != "server-a" || sessions.spec.Path != "/home/dev/project" || !sessions.spec.ExactName || !reflect.DeepEqual(sessions.spec.StartArgv, []string{"claude"}) {
 		t.Fatalf("created spec = %#v", sessions.spec)
 	}
-	if sessions.prompt != Prompt {
-		t.Fatalf("prompt = %q, want %q", sessions.prompt, Prompt)
+	if sessions.prompt != store.DefaultWindowNudgePrompt {
+		t.Fatalf("prompt = %q, want %q", sessions.prompt, store.DefaultWindowNudgePrompt)
 	}
 }
 
@@ -92,12 +93,15 @@ func TestReplaceSessionUsesYoloOnlyForCodex(t *testing.T) {
 			sessions := &recordingSessions{killErr: &session.Error{Code: session.CodeNotFound}}
 			svc := New(Config{Sessions: sessions})
 			if err := svc.replaceSession(context.Background(), store.WindowNudgeOccurrence{
-				MachineID: "server-a", Directory: "/home/dev/project", Provider: tc.provider,
+				MachineID: "server-a", Directory: "/home/dev/project", Provider: tc.provider, Prompt: "custom\nmultiline prompt",
 			}); err != nil {
 				t.Fatal(err)
 			}
 			if !reflect.DeepEqual(sessions.spec.StartArgv, tc.wantArgv) {
 				t.Fatalf("provider argv = %q, want %q", sessions.spec.StartArgv, tc.wantArgv)
+			}
+			if sessions.prompt != "custom\nmultiline prompt" {
+				t.Fatalf("prompt = %q", sessions.prompt)
 			}
 		})
 	}
@@ -164,5 +168,19 @@ func TestPutSettingsArmsNextFutureSlotOrSkipsItOnce(t *testing.T) {
 	saved, err = svc.PutSettings(context.Background(), store.WindowNudge{Enabled: false, MachineID: "host", Directory: "/home/dev", Provider: "codex", Schedule: string(Preset01)}, false)
 	if err != nil || saved.NextRunAt != nil {
 		t.Fatalf("disabled settings = %+v, %v", saved, err)
+	}
+}
+
+func TestPutSettingsDefaultsPromptAndRejectsOversizedPrompt(t *testing.T) {
+	repo := &memoryRepository{}
+	svc := New(Config{Store: repo, Now: func() time.Time { return time.Date(2026, 11, 26, 1, 0, 0, 0, time.UTC) }})
+	base := store.WindowNudge{MachineID: "host", Directory: "/home/dev", Provider: "codex", Schedule: string(Preset01)}
+	saved, err := svc.PutSettings(context.Background(), base, false)
+	if err != nil || saved.Prompt != store.DefaultWindowNudgePrompt {
+		t.Fatalf("default prompt = %q, err %v", saved.Prompt, err)
+	}
+	base.Prompt = strings.Repeat("x", store.MaxWindowNudgePromptLen+1)
+	if _, err := svc.PutSettings(context.Background(), base, false); err == nil {
+		t.Fatal("oversized prompt was accepted")
 	}
 }
