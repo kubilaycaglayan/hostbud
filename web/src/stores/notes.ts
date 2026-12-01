@@ -105,6 +105,17 @@ export const useNotesStore = defineStore('notes', () => {
     scheduleSave()
   }
 
+  function remove(id: string) {
+    if (!items.value.some((item) => item.id === id)) return
+    items.value = items.value.filter((item) => item.id !== id)
+    unsavedIds.value = unsavedIds.value.filter((unsavedId) => unsavedId !== id)
+    if (editingId.value === id) {
+      editingId.value = ''
+      dialog.value = 'list'
+    }
+    if (loaded.value) scheduleSave()
+  }
+
   async function retry() {
     if (!loaded.value) await load()
     if (!loaded.value) {
@@ -141,5 +152,5 @@ export const useNotesStore = defineStore('notes', () => {
     editingId.value = ''
   }
 
-  return { items, loaded, loading, saving, error, unsavedIds, dialog, editingId, editing, load, openList, create, edit, update, retry, backToList, close, persist, signOut }
+  return { items, loaded, loading, saving, error, unsavedIds, dialog, editingId, editing, load, openList, create, edit, update, remove, retry, backToList, close, persist, signOut }
 })

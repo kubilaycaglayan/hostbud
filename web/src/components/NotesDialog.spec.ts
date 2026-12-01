@@ -61,7 +61,8 @@ describe('NotesDialog', () => {
     await flushPromises()
     expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain('Remove this note?')
     expect(store.items).toHaveLength(1)
-    document.querySelector<HTMLButtonElement>('[role="alertdialog"] button[aria-label="Cancel"]')!.click()
+    const cancel = [...document.querySelectorAll<HTMLButtonElement>('[role="alertdialog"] button')].find((button) => button.textContent?.trim() === 'Cancel')!
+    cancel.click()
     await flushPromises()
     expect(store.items).toHaveLength(1)
 

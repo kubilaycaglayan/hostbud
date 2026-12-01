@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { DialogClose, DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui'
-import { Clipboard, Plus, X } from 'lucide-vue-next'
+import { Clipboard, Plus, Trash2, X } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { useNotesStore } from '@/stores/notes'
 import { useToastsStore } from '@/stores/toasts'
+import ConfirmDialog from './ConfirmDialog.vue'
 
 const notes = useNotesStore()
 const toasts = useToastsStore()
 const copiedId = ref('')
+const confirmRemoveOpen = ref(false)
 const activeNote = computed(() => notes.editing)
 
 async function copyNote(id: string, body: string) {
@@ -23,6 +25,12 @@ async function copyNote(id: string, body: string) {
 function updateBody(event: Event) {
   if (!activeNote.value) return
   notes.update(activeNote.value.id, (event.target as HTMLTextAreaElement).value)
+}
+
+function removeNote() {
+  if (!activeNote.value) return
+  notes.remove(activeNote.value.id)
+  confirmRemoveOpen.value = false
 }
 </script>
 
@@ -44,7 +52,7 @@ function updateBody(event: Event) {
           <ul v-else class="space-y-2">
             <li v-for="note in notes.items" :key="note.id" class="flex min-w-0 items-stretch gap-2 rounded border border-border">
               <button type="button" class="min-h-12 min-w-0 flex-1 overflow-hidden px-3 py-2 text-left hover:bg-tree-header focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent" :aria-label="`Edit note: ${note.body.slice(0, 80) || 'empty note'}`" @click="notes.edit(note.id)">
-                <span class="block whitespace-pre-wrap break-words text-sm [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2]">{{ note.body || 'Empty note' }}</span>
+                <span class="line-clamp-2 overflow-hidden whitespace-pre-wrap break-words text-sm">{{ note.body || 'Empty note' }}</span>
                 <span v-if="notes.unsavedIds.includes(note.id)" class="mt-1 block text-xs text-danger">Not saved yet</span>
               </button>
               <button type="button" class="touch-target min-h-11 min-w-11 self-center rounded hover:bg-tree-header" :aria-label="`Copy note: ${note.body.slice(0, 80) || 'empty note'}`" :title="copiedId === note.id ? 'Copied' : 'Copy note'" @click="copyNote(note.id, note.body)">
@@ -66,10 +74,22 @@ function updateBody(event: Event) {
           />
           <p class="mt-2 min-h-5 text-xs text-muted" role="status" aria-live="polite">{{ notes.error || (notes.saving ? 'Saving…' : 'Changes save automatically') }}</p>
           <button v-if="notes.error" type="button" class="touch-target mt-1 min-h-11 self-start rounded border border-border px-3 text-sm hover:bg-tree-header" :disabled="notes.loading || notes.saving" @click="notes.retry">Retry save</button>
+          <button type="button" aria-label="Remove note" class="touch-target mt-2 flex min-h-11 items-center gap-2 self-start rounded border border-danger px-3 text-sm text-danger hover:bg-tree-header" @click="confirmRemoveOpen = true">
+            <Trash2 :size="16" aria-hidden="true" />
+            Remove note
+          </button>
         </section>
         <p v-if="notes.error && notes.dialog === 'list'" class="border-t border-border p-3 text-sm text-danger" role="alert">{{ notes.error }}</p>
         <button v-if="notes.error && notes.dialog === 'list'" type="button" class="touch-target mx-3 mb-3 min-h-11 rounded border border-border px-3 text-sm hover:bg-tree-header" :disabled="notes.loading" @click="notes.retry">Retry notes</button>
       </DialogContent>
     </DialogPortal>
   </DialogRoot>
+  <ConfirmDialog
+    v-model:open="confirmRemoveOpen"
+    title="Remove this note?"
+    body="This permanently removes the note from your account."
+    action="Remove note"
+    :danger="true"
+    @confirm="removeNote"
+  />
 </template>

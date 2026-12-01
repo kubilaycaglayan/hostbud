@@ -6,10 +6,15 @@ import { stubFetch } from '@/test-utils'
 import TerminalMenu from './TerminalMenu.vue'
 
 beforeEach(() => setActivePinia(createPinia()))
-afterEach(() => {
+afterEach(async () => {
+  for (const wrapper of mounted.splice(0)) wrapper.unmount()
+  await flushPromises()
   vi.unstubAllGlobals()
   document.body.innerHTML = ''
+  await flushPromises()
 })
+
+const mounted: ReturnType<typeof mount>[] = []
 
 function fakeTerm(selection = '', mouseTrackingMode = 'none', readSelection?: () => string) {
   return {
@@ -23,12 +28,14 @@ function fakeTerm(selection = '', mouseTrackingMode = 'none', readSelection?: ()
 }
 
 async function mountMenu(term: ReturnType<typeof fakeTerm>) {
-  mount(TerminalMenu, {
+  const wrapper = mount(TerminalMenu, {
     props: { term: term as unknown as Terminal },
     slots: { default: '<div data-testid="terminal">term</div>' },
     attachTo: document.body,
   })
+  mounted.push(wrapper)
   await flushPromises()
+  return wrapper
 }
 
 async function rightClick(init: MouseEventInit = {}) {
@@ -96,8 +103,7 @@ describe('TerminalMenu', () => {
     stubFetch((method) => method === 'GET' ? { status: 404, body: { error: 'nothing saved yet' } } : { status: 204 })
     let selection = 'A sentence with several selected words.'
     await mountMenu(fakeTerm('', 'none', () => selection))
-    document.querySelector('[data-testid=terminal]')!.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 2 }))
-    selection = 'A'
+    document.querySelector('[data-testid=terminal]')!.addEventListener('contextmenu', () => { selection = 'A' }, { once: true })
     await rightClick()
     await choose('Save as a note')
     const { useNotesStore } = await import('@/stores/notes')

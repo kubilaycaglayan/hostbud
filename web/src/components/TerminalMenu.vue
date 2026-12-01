@@ -23,19 +23,32 @@ const ITEM =
 
 const hasSelection = ref(false)
 const selectedText = ref('')
+const rightClickSelectionCaptured = ref(false)
 
 function onContextMenu(ev: MouseEvent) {
   const captured = (props.term?.modes.mouseTrackingMode ?? 'none') !== 'none'
   // Prevented: no browser menu over the program's, and Reka stays closed.
-  if (captured && !ev.shiftKey && !ev.altKey) ev.preventDefault()
+  if (captured && !ev.shiftKey && !ev.altKey) {
+    ev.preventDefault()
+    selectedText.value = ''
+    hasSelection.value = false
+    rightClickSelectionCaptured.value = false
+    return
+  }
+  selectedText.value = props.term?.getSelection() ?? ''
+  hasSelection.value = selectedText.value !== ''
+  rightClickSelectionCaptured.value = true
 }
 
 function onOpenChange(open: boolean) {
   if (open) {
-    selectedText.value = props.term?.getSelection() ?? ''
-    hasSelection.value = selectedText.value !== ''
+    if (!rightClickSelectionCaptured.value) {
+      selectedText.value = props.term?.getSelection() ?? ''
+      hasSelection.value = selectedText.value !== ''
+    }
   } else {
     selectedText.value = ''
+    rightClickSelectionCaptured.value = false
     props.term?.focus()
   }
 }
@@ -58,7 +71,7 @@ function saveAsNote() {
   <ContextMenuRoot @update:open="onOpenChange">
     <div
       class="flex min-h-0 flex-1 flex-col"
-      @contextmenu="onContextMenu"
+      @contextmenu.capture="onContextMenu"
     >
       <ContextMenuTrigger as-child>
         <slot />
