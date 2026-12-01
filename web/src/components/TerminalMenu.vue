@@ -22,6 +22,7 @@ const ITEM =
   'cursor-default select-none rounded px-3 py-2 outline-none data-disabled:text-muted data-highlighted:bg-border'
 
 const hasSelection = ref(false)
+const selectedText = ref('')
 
 function onContextMenu(ev: MouseEvent) {
   const captured = (props.term?.modes.mouseTrackingMode ?? 'none') !== 'none'
@@ -30,8 +31,13 @@ function onContextMenu(ev: MouseEvent) {
 }
 
 function onOpenChange(open: boolean) {
-  if (open) hasSelection.value = props.term?.hasSelection() ?? false
-  else props.term?.focus()
+  if (open) {
+    selectedText.value = props.term?.getSelection() ?? ''
+    hasSelection.value = selectedText.value !== ''
+  } else {
+    selectedText.value = ''
+    props.term?.focus()
+  }
 }
 
 function copy() {
@@ -44,8 +50,7 @@ function selectAll() {
   props.term?.selectAll()
 }
 function saveAsNote() {
-  const selection = props.term?.getSelection() ?? ''
-  if (selection) void notes.create(selection)
+  if (selectedText.value) void notes.create(selectedText.value)
 }
 </script>
 

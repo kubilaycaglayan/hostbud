@@ -22,6 +22,9 @@ describe('NotesDialog', () => {
     const row = document.querySelector('li')!
     expect(row.textContent).toContain('first line')
     expect(row.querySelector('h1,h2,h3')).toBeNull()
+    const preview = row.querySelector('span')!
+    expect(preview.classList).toContain('[-webkit-line-clamp:2]')
+    expect([...preview.classList]).not.toContain('[-webkit-line-clamp:3]')
     row.querySelector<HTMLButtonElement>('button[aria-label^="Copy note"]')!.click()
     await flushPromises()
     expect(writeText).toHaveBeenCalledWith(body)

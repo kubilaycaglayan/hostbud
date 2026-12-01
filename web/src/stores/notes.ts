@@ -22,6 +22,7 @@ export const useNotesStore = defineStore('notes', () => {
   const loading = ref(false)
   const saving = ref(false)
   const error = ref('')
+  const unsavedIds = ref<string[]>([])
   const dialog = ref<'list' | 'edit' | null>(null)
   const editingId = ref('')
   const editing = computed(() => items.value.find((item) => item.id === editingId.value) ?? null)
@@ -37,7 +38,10 @@ export const useNotesStore = defineStore('notes', () => {
     error.value = ''
     loadPromise = (async () => {
       try {
-        items.value = parseNotes(await getUIState<NotesDocument>('notes'))
+        const saved = parseNotes(await getUIState<NotesDocument>('notes'))
+        const drafts = items.value.filter((note) => unsavedIds.value.includes(note.id))
+        const draftIds = new Set(drafts.map((note) => note.id))
+        items.value = [...drafts, ...saved.filter((note) => !draftIds.has(note.id))]
         loaded.value = true
       } catch {
         error.value = "Couldn't load your notes. Try again."
@@ -61,6 +65,9 @@ export const useNotesStore = defineStore('notes', () => {
     saveChain = operation.catch(() => {})
     return operation.then(() => { error.value = '' }).catch(() => {
       error.value = "Couldn't save your note. Check your connection and edit it again to retry."
+    }).then((result) => {
+      if (!error.value) unsavedIds.value = []
+      return result
     }).finally(() => { pendingSaves--; saving.value = pendingSaves > 0 })
   }
 
@@ -75,13 +82,14 @@ export const useNotesStore = defineStore('notes', () => {
   }
 
   async function create(body = '') {
-    await load()
-    if (!loaded.value) return
     const id = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`
     items.value.unshift({ id, body })
+    unsavedIds.value.push(id)
     editingId.value = id
     dialog.value = 'edit'
-    scheduleSave()
+    if (!loaded.value) await load()
+    if (loaded.value) scheduleSave()
+    else error.value = "Couldn't load saved notes. This note isn't saved yet; check your connection and retry."
   }
 
   function edit(id: string) {
@@ -93,7 +101,17 @@ export const useNotesStore = defineStore('notes', () => {
     const note = items.value.find((item) => item.id === id)
     if (!note || note.body === body) return
     note.body = body
+    if (!unsavedIds.value.includes(id)) unsavedIds.value.push(id)
     scheduleSave()
+  }
+
+  async function retry() {
+    if (!loaded.value) await load()
+    if (!loaded.value) {
+      error.value = "Couldn't load saved notes. Check your connection and retry."
+      return
+    }
+    await persist()
   }
 
   function backToList() {
@@ -118,9 +136,10 @@ export const useNotesStore = defineStore('notes', () => {
     saving.value = false
     pendingSaves = 0
     error.value = ''
+    unsavedIds.value = []
     dialog.value = null
     editingId.value = ''
   }
 
-  return { items, loaded, loading, saving, error, dialog, editingId, editing, load, openList, create, edit, update, backToList, close, persist, signOut }
+  return { items, loaded, loading, saving, error, unsavedIds, dialog, editingId, editing, load, openList, create, edit, update, retry, backToList, close, persist, signOut }
 })

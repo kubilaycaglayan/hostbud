@@ -841,9 +841,6 @@ onUnmounted(() => {
       <IconButton label="Browse files" @click="browseFiles">
         <FolderSearch :size="18" aria-hidden="true" />
       </IconButton>
-      <IconButton label="Notes" @click="notes.openList()">
-        <FileText :size="18" aria-hidden="true" />
-      </IconButton>
       <IconButton v-if="installedApp" :label="pwaKeyboardOpen ? 'Hide keyboard' : 'Show keyboard'" @click="togglePwaKeyboard">
         <Keyboard :size="18" aria-hidden="true" />
       </IconButton>
@@ -862,12 +859,6 @@ onUnmounted(() => {
         <Clock3 :size="18" aria-hidden="true" />
         <span class="sr-only">Window nudge</span>
       </button>
-      <IconButton label="Add server" @click="openServers">
-        <ServerStatusIcon />
-      </IconButton>
-      <IconButton v-if="focusAvailable" label="Focus mode" :emphasized="focusArmed" :aria-pressed="focusArmed" @click="toggleFocusArmed">
-        <EyeOff :size="18" aria-hidden="true" />
-      </IconButton>
       <IconButton
         v-if="compact || coarsePointer"
         label="Command palette"
@@ -875,24 +866,35 @@ onUnmounted(() => {
       >
         <Search :size="18" aria-hidden="true" />
       </IconButton>
-      <div class="ml-auto min-w-0 text-sm text-muted">
-        <details ref="accountMenu" class="relative" :open="accountOpen" @toggle="accountOpen = ($event.target as HTMLDetailsElement).open" @keydown.escape="accountOpen = false">
-          <!-- WebKit and the accessibility tree don't expose <summary> as a button everywhere. -->
-          <!-- Same compact box and touch target as the IconButton actions. -->
-          <summary role="button" aria-label="Account" title="Account" :aria-expanded="accountOpen" class="touch-target group flex cursor-pointer list-none items-center justify-center rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"><span data-icon-box class="inline-flex items-center justify-center rounded border border-border p-1 group-hover:bg-tree-header"><UserRound :size="18" aria-hidden="true" /></span></summary>
-          <div class="absolute right-0 top-full z-30 mt-1 w-56 rounded border border-border bg-surface p-2 shadow-lg">
-            <p class="truncate px-2 py-2" data-testid="account-email">{{ auth.email }}</p>
-            <fieldset class="px-2 py-1" aria-label="Theme">
-              <legend class="py-1 text-xs text-muted">Theme</legend>
-              <label v-for="choice in themeChoices" :key="choice.mode" class="touch-target flex min-h-11 items-center gap-2">
-                <input type="radio" name="theme" autocomplete="off" :value="choice.mode" :checked="theme.mode === choice.mode" class="theme-radio" @change="theme.setMode(choice.mode)">
-                {{ choice.label }}
-              </label>
-            </fieldset>
-            <button type="button" class="min-h-11 w-full rounded px-2 text-left" @click="openSettings">Settings</button>
-            <button type="button" class="min-h-11 w-full rounded px-2 text-left" @click="signOut">Sign out</button>
-          </div>
-        </details>
+      <div data-header-right-actions class="ml-auto flex shrink-0 items-center gap-1">
+        <IconButton label="Notes" @click="notes.openList()">
+          <FileText :size="18" aria-hidden="true" />
+        </IconButton>
+        <IconButton label="Add server" @click="openServers">
+          <ServerStatusIcon />
+        </IconButton>
+        <IconButton v-if="focusAvailable" label="Focus mode" :emphasized="focusArmed" :aria-pressed="focusArmed" @click="toggleFocusArmed">
+          <EyeOff :size="18" aria-hidden="true" />
+        </IconButton>
+        <div class="min-w-0 text-sm text-muted">
+          <details ref="accountMenu" class="relative" :open="accountOpen" @toggle="accountOpen = ($event.target as HTMLDetailsElement).open" @keydown.escape="accountOpen = false">
+            <!-- WebKit and the accessibility tree don't expose <summary> as a button everywhere. -->
+            <!-- Same compact box and touch target as the IconButton actions. -->
+            <summary role="button" aria-label="Account" title="Account" :aria-expanded="accountOpen" class="touch-target group flex cursor-pointer list-none items-center justify-center rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"><span data-icon-box class="inline-flex items-center justify-center rounded border border-border p-1 group-hover:bg-tree-header"><UserRound :size="18" aria-hidden="true" /></span></summary>
+            <div class="absolute right-0 top-full z-30 mt-1 w-56 rounded border border-border bg-surface p-2 shadow-lg">
+              <p class="truncate px-2 py-2" data-testid="account-email">{{ auth.email }}</p>
+              <fieldset class="px-2 py-1" aria-label="Theme">
+                <legend class="py-1 text-xs text-muted">Theme</legend>
+                <label v-for="choice in themeChoices" :key="choice.mode" class="touch-target flex min-h-11 items-center gap-2">
+                  <input type="radio" name="theme" autocomplete="off" :value="choice.mode" :checked="theme.mode === choice.mode" class="theme-radio" @change="theme.setMode(choice.mode)">
+                  {{ choice.label }}
+                </label>
+              </fieldset>
+              <button type="button" class="min-h-11 w-full rounded px-2 text-left" @click="openSettings">Settings</button>
+              <button type="button" class="min-h-11 w-full rounded px-2 text-left" @click="signOut">Sign out</button>
+            </div>
+          </details>
+        </div>
       </div>
     </header>
     <div class="flex min-h-0 flex-1">

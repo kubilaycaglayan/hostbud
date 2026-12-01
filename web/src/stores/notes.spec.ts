@@ -36,14 +36,15 @@ describe('account notes', () => {
     ] })
   })
 
-  it('does not save over existing notes when the initial load fails', async () => {
+  it('keeps a new note locally and never persists it when the initial load fails', async () => {
     stubFetch(() => ({ status: 503, body: { error: 'unavailable' } }))
     const notes = useNotesStore()
     await notes.load()
     await notes.create('selection')
-    expect(notes.items).toEqual([])
+    expect(notes.items.map((note) => note.body)).toEqual(['selection'])
     expect(notes.loaded).toBe(false)
-    expect(notes.error).toMatch(/couldn't load/i)
+    expect(notes.error).toMatch(/isn't saved yet/i)
+    expect(notes.unsavedIds).toEqual([notes.items[0].id])
   })
 
   it('does not replace a saved but invalid notes document', async () => {
@@ -54,8 +55,32 @@ describe('account notes', () => {
     await notes.load()
     await notes.create('new')
     expect(notes.loaded).toBe(false)
-    expect(notes.items).toEqual([])
+    expect(notes.items.map((note) => note.body)).toEqual(['new'])
     expect(calls.some((call) => call.method === 'PUT')).toBe(false)
+  })
+
+  it('keeps a selected-text draft and saves it with existing notes after retrying a failed load', async () => {
+    let reads = 0
+    const calls = stubFetch((method) => {
+      if (method === 'GET' && ++reads === 1) return { status: 503, body: { error: 'unavailable' } }
+      if (method === 'GET') return { status: 200, body: { version: 1, notes: [{ id: 'saved', body: 'existing note' }] } }
+      return { status: 204 }
+    })
+    const notes = useNotesStore()
+    await notes.create('selected terminal text')
+    expect(notes.dialog).toBe('edit')
+    expect(notes.editing?.body).toBe('selected terminal text')
+    expect(notes.error).toMatch(/saved yet/i)
+
+    await notes.retry()
+    await flushPromises()
+    expect(notes.loaded).toBe(true)
+    expect(notes.items.map((note) => note.body)).toEqual(['selected terminal text', 'existing note'])
+    expect(calls.at(-1)).toMatchObject({ method: 'PUT', path: '/api/ui-state/notes', body: { version: 1, notes: [
+      { id: expect.any(String), body: 'selected terminal text' },
+      { id: 'saved', body: 'existing note' },
+    ] } })
+    expect(notes.unsavedIds).toEqual([])
   })
 
   it('clears account notes when the user signs out', async () => {

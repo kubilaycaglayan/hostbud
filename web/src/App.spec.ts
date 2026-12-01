@@ -352,7 +352,9 @@ describe('App shell', () => {
     await flushPromises()
     const header = wrapper.get('header')
     const order = [...header.element.children].map((child) => child.getAttribute('aria-label') ?? child.tagName.toLowerCase())
-    expect(order.slice(0, 5)).toEqual(['Hide sidebar', 'h1', 'New session', 'Browse files', 'Notes'])
+    expect(order.slice(0, 4)).toEqual(['Hide sidebar', 'h1', 'New session', 'Browse files'])
+    const rightActions = header.get('[data-header-right-actions]')
+    expect([...rightActions.element.querySelectorAll<HTMLElement>('button[aria-label], summary[aria-label]')].map((element) => element.getAttribute('aria-label'))).toEqual(['Notes', 'Add server', 'Focus mode', 'Account'])
     for (const name of ['Hide sidebar', 'New session', 'Browse files', 'Notes']) {
       const button = header.get(`button[aria-label="${name}"]`)
       expect(button.attributes('title')).toBe(name)
