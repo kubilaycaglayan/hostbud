@@ -92,6 +92,18 @@ describe('TerminalMenu', () => {
     expect(notes.editing?.body).toBe('selection before menu focus')
   })
 
+  it('preserves the full sentence selection before a right-click changes xterm selection', async () => {
+    stubFetch((method) => method === 'GET' ? { status: 404, body: { error: 'nothing saved yet' } } : { status: 204 })
+    let selection = 'A sentence with several selected words.'
+    await mountMenu(fakeTerm('', 'none', () => selection))
+    document.querySelector('[data-testid=terminal]')!.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 2 }))
+    selection = 'A'
+    await rightClick()
+    await choose('Save as a note')
+    const { useNotesStore } = await import('@/stores/notes')
+    expect(useNotesStore().editing?.body).toBe('A sentence with several selected words.')
+  })
+
   it('keeps selected text visible and reports a retry when saved notes cannot load', async () => {
     stubFetch(() => ({ status: 503, body: { error: 'unavailable' } }))
     await mountMenu(fakeTerm('offline selected text'))
