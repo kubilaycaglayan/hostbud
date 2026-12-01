@@ -330,7 +330,7 @@ export const notificationsApi = {
 export const supervisorApi = { status: () => request<import('./types').SupervisorStatus>('GET', '/api/supervisor') }
 
 /** UI state keys the server accepts (internal/api/uistate.go). */
-export type UIStateKey = 'layout' | 'tree' | 'theme'
+export type UIStateKey = 'layout' | 'tree' | 'theme' | 'notes'
 
 /** The account's saved UI state, or null if nothing is saved yet. The value
  * is whatever was stored: callers validate it. */

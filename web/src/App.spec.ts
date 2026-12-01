@@ -63,6 +63,8 @@ const signedIn = () =>
           ? { status: 404, body: { error: 'nothing saved yet' } }
           : path === '/api/ui-state/theme'
             ? { status: 404, body: { error: 'nothing saved yet' } }
+      : path === '/api/ui-state/notes'
+            ? { status: 404, body: { error: 'nothing saved yet' } }
       : path === '/api/projects?machine=*'
             ? { status: 200, body: { projects: [] } }
             : method === 'POST' && path === '/api/machines/host/sessions'
@@ -350,8 +352,8 @@ describe('App shell', () => {
     await flushPromises()
     const header = wrapper.get('header')
     const order = [...header.element.children].map((child) => child.getAttribute('aria-label') ?? child.tagName.toLowerCase())
-    expect(order.slice(0, 4)).toEqual(['Hide sidebar', 'h1', 'New session', 'Browse files'])
-    for (const name of ['Hide sidebar', 'New session', 'Browse files']) {
+    expect(order.slice(0, 5)).toEqual(['Hide sidebar', 'h1', 'New session', 'Browse files', 'Notes'])
+    for (const name of ['Hide sidebar', 'New session', 'Browse files', 'Notes']) {
       const button = header.get(`button[aria-label="${name}"]`)
       expect(button.attributes('title')).toBe(name)
       expect(button.attributes('type')).toBe('button')

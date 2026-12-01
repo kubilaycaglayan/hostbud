@@ -6,7 +6,7 @@ It is reachable two ways:
 1. **Port forward:** Caddy serves plain HTTP on `127.0.0.1:${HOSTBUD_LOCAL_PORT}` (default `9055`); from another machine run `ssh -L 9055:localhost:9055 <host>` and open `http://localhost:9055`.
 2. **Domain:** `https://${HOSTBUD_DOMAIN}`, bound to the host's Tailscale IP, so it is only reachable inside the tailnet (e.g. from a phone).
 
-> The important state (tmux sessions and whatever runs in them) lives on the target machines. hostbud only remembers *metadata*: connections, projects (directories), UI layout — and in v2, tasks.
+> The important state (tmux sessions and whatever runs in them) lives on the target machines. hostbud remembers *metadata*: connections, projects (directories), UI layout, per-account private notes — and in v2, tasks.
 
 ---
 

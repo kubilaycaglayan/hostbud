@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import type { Terminal } from '@xterm/xterm'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { stubFetch } from '@/test-utils'
 import TerminalMenu from './TerminalMenu.vue'
 
 beforeEach(() => setActivePinia(createPinia()))
@@ -63,6 +64,20 @@ describe('TerminalMenu', () => {
     expect(item('Copy').hasAttribute('data-disabled')).toBe(false)
     await choose('Copy')
     expect(writeText).toHaveBeenCalledWith('selected')
+  })
+
+  it('saves selected terminal text as a new note and opens it for editing', async () => {
+    stubFetch((method) => method === 'GET' ? { status: 404, body: { error: 'nothing saved yet' } } : { status: 204 })
+    const t = fakeTerm('selected note body')
+    await mountMenu(t)
+    await rightClick()
+    expect(item('Save as a note').hasAttribute('data-disabled')).toBe(false)
+    await choose('Save as a note')
+    await flushPromises()
+    const { useNotesStore } = await import('@/stores/notes')
+    const notes = useNotesStore()
+    expect(notes.dialog).toBe('edit')
+    expect(notes.editing?.body).toBe('selected note body')
   })
 
   it('Paste calls term.paste with the clipboard text, then refocuses the terminal', async () => {

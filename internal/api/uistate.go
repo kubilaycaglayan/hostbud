@@ -16,7 +16,7 @@ const maxUIState = 64 << 10
 // uiStateKeys are the UI state keys a client may store.
 // The server doesn't interpret the values; clients validate what
 // they read back.
-var uiStateKeys = map[string]bool{"layout": true, "tree": true, "theme": true}
+var uiStateKeys = map[string]bool{"layout": true, "tree": true, "theme": true, "notes": true}
 
 // UIStateStore keeps UI state per account (store.Store).
 type UIStateStore interface {

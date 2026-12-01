@@ -9,12 +9,14 @@ import {
 } from 'reka-ui'
 import { ref } from 'vue'
 import { copySelection, pasteClipboard } from '@/lib/clipboard'
+import { useNotesStore } from '@/stores/notes'
 
 // The terminal's context menu: right-click (or a long press on touch
 // screens). When the program captures the mouse (tmux `mouse on`), a plain
 // right-click belongs to it; Shift (Option on macOS) + right-click opens this
 // menu anyway.
 const props = defineProps<{ term: Terminal | undefined }>()
+const notes = useNotesStore()
 
 const ITEM =
   'cursor-default select-none rounded px-3 py-2 outline-none data-disabled:text-muted data-highlighted:bg-border'
@@ -41,6 +43,10 @@ function paste() {
 function selectAll() {
   props.term?.selectAll()
 }
+function saveAsNote() {
+  const selection = props.term?.getSelection() ?? ''
+  if (selection) void notes.create(selection)
+}
 </script>
 
 <template>
@@ -64,6 +70,13 @@ function selectAll() {
           @select="copy"
         >
           Copy
+        </ContextMenuItem>
+        <ContextMenuItem
+          :disabled="!hasSelection"
+          :class="ITEM"
+          @select="saveAsNote"
+        >
+          Save as a note
         </ContextMenuItem>
         <ContextMenuItem
           :class="ITEM"

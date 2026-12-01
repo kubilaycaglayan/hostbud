@@ -4,6 +4,12 @@ Every criterion has U (unit), I (integration) and E (end-to-end) coverage. Integ
 
 ## Header controls
 
+- [ ] Users can open **Notes** from the top app bar. Notes have no titles and are stored per account in persistent PostgreSQL UI state; the note list renders rows, each row opens an editable body, and a separate row action copies the full body through the browser clipboard. Add-note opens an empty editor, edits save automatically, and failed reads do not overwrite saved data. The terminal context menu offers **Save as a note** only when text is selected; choosing it creates a note from the complete selection and opens its editor. Notes remain after reload, app restart and signing out and back into the same account.
+  - U: T45 `notes.spec.ts`, `NotesDialog.spec.ts`, `TerminalMenu.spec.ts`, and `App.spec.ts` cover titleless rows, complete clipboard body, auto-save, load failure safety, selection gating/capture and the header action.
+  - I: T45 `TestUIStateForUser` and `TestUIStateRoundTripPerAccount` verify PostgreSQL persistence and account isolation for notes.
+  - E: T45 *Notes save edits automatically, copy the whole body, and preserve selected terminal text* and *Notes can be created from the Notes button and copied from a row* (`notes.spec.ts`, desktop); *Notes are usable from the phone header and persist edits* (`notes.phone.spec.ts`). Scenarios are written and type-checked; browser execution is pending on demand.
+  - Status (2026-12-01): U and I pass in `make lint test`; E scenarios are written and type-checked, browser execution pending on demand.
+
 - [ ] New session and Browse files follow the host name in the top app bar. Their visual inner padding is reduced by at least 50% from the current design; left-bar collapse/expand control also has compact inner padding. Names, tooltips, focus treatment, action wiring and phone hit targets remain usable.
   - U: T1 placement/order, dialog actions, accessible names, compact styling and hit-area classes (Vitest).
   - I: n/a: frontend presentation and local dialog actions; no server contract changes.

@@ -60,10 +60,20 @@ func TestUIStateRoundTripPerAccount(t *testing.T) {
 	if rec := e.do(t, http.MethodGet, "/api/ui-state/theme", "", nil); rec.Code != http.StatusOK || rec.Body.String() != theme {
 		t.Fatalf("GET theme = %d %q", rec.Code, rec.Body)
 	}
+	notes := `{"version":1,"notes":[{"id":"n1","body":"saved note"}]}`
+	if rec := e.do(t, http.MethodPut, "/api/ui-state/notes", notes, nil); rec.Code != http.StatusNoContent {
+		t.Fatalf("PUT notes = %d %s", rec.Code, rec.Body)
+	}
+	if rec := e.do(t, http.MethodGet, "/api/ui-state/notes", "", nil); rec.Code != http.StatusOK || rec.Body.String() != notes {
+		t.Fatalf("GET notes = %d %q", rec.Code, rec.Body)
+	}
 	// Another account doesn't see it.
 	other := map[string]string{"Cookie": SessionCookie + "=" + otherToken}
 	if rec := e.do(t, http.MethodGet, "/api/ui-state/layout", "", other); rec.Code != http.StatusNotFound {
 		t.Fatalf("other account: %d %s", rec.Code, rec.Body)
+	}
+	if rec := e.do(t, http.MethodGet, "/api/ui-state/notes", "", other); rec.Code != http.StatusNotFound {
+		t.Fatalf("other account notes: %d %s", rec.Code, rec.Body)
 	}
 }
 

@@ -48,7 +48,7 @@ async function resetAccountState(page: Page, baseURL: string | undefined): Promi
     const deleted = await page.request.delete(`/api/projects/${encodeURIComponent(project.id)}`, { headers })
     if (!deleted.ok()) throw new Error(`reset e2e project ${project.id}: ${deleted.status()} ${await deleted.text()}`)
   }
-  for (const [key, data] of [['layout', EMPTY_LAYOUT], ['tree', EMPTY_TREE], ['theme', SYSTEM_THEME]] as const) {
+  for (const [key, data] of [['layout', EMPTY_LAYOUT], ['tree', EMPTY_TREE], ['theme', SYSTEM_THEME], ['notes', { version: 1, notes: [] }]] as const) {
     const saved = await page.request.put(`/api/ui-state/${key}`, { data, headers })
     if (!saved.ok()) throw new Error(`reset e2e ${key}: ${saved.status()} ${await saved.text()}`)
   }
@@ -57,7 +57,7 @@ async function resetAccountState(page: Page, baseURL: string | undefined): Promi
 // A new account has no saved layout yet: the app's first GET answers 404
 // (M3 T6), which is the API's normal answer, not a problem.
 const NEW_ACCOUNT_UI_STATE =
-  /^HTTP 404: GET https?:\/\/[^/]+\/api\/ui-state\/(layout|tree|theme)$|^console error: Failed to load resource: the server responded with a status of 404 .*@ https?:\/\/[^/]+\/api\/ui-state\/(layout|tree|theme)$/
+  /^HTTP 404: GET https?:\/\/[^/]+\/api\/ui-state\/(layout|tree|theme|notes)$|^console error: Failed to load resource: the server responded with a status of 404 .*@ https?:\/\/[^/]+\/api\/ui-state\/(layout|tree|theme|notes)$/
 
 // A signed-out page (ui.dropSession) asks who is signed in and gets 401,
 // the API's normal answer before sign-in.

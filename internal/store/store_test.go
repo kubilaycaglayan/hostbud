@@ -289,6 +289,9 @@ func TestUIStateForUser(t *testing.T) {
 	if err := s.PutUIStateForUser(ctx, "user-a", "theme", json.RawMessage(`{"version":1,"mode":"light"}`)); err != nil {
 		t.Fatal(err)
 	}
+	if err := s.PutUIStateForUser(ctx, "user-a", "notes", json.RawMessage(`{"version":1,"notes":[{"id":"n1","body":"saved note"}]}`)); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := s.UIStateForUser(ctx, "user-c", "layout"); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("an account without state: %v", err)
 	}
@@ -297,6 +300,12 @@ func TestUIStateForUser(t *testing.T) {
 	}
 	if _, err := s.UIStateForUser(ctx, "user-b", "theme"); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("theme leaked across accounts: %v", err)
+	}
+	if v, err := s.UIStateForUser(ctx, "user-a", "notes"); err != nil || string(v) != `{"version":1,"notes":[{"id":"n1","body":"saved note"}]}` {
+		t.Fatalf("notes round-trip: %s, %v", v, err)
+	}
+	if _, err := s.UIStateForUser(ctx, "user-b", "notes"); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("notes leaked across accounts: %v", err)
 	}
 	for user, want := range map[string]string{"user-a": `{"a":1}`, "user-b": `{"b":2}`} {
 		if v, err := s.UIStateForUser(ctx, user, "layout"); err != nil || string(v) != want {

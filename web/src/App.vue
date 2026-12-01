@@ -17,6 +17,7 @@ import KillSessionDialog from '@/components/KillSessionDialog.vue'
 import QueuePanel from '@/components/QueuePanel.vue'
 import SettingsDialog from '@/components/SettingsDialog.vue'
 import WindowNudgeDialog from '@/components/WindowNudgeDialog.vue'
+import NotesDialog from '@/components/NotesDialog.vue'
 import HostBanner from '@/components/HostBanner.vue'
 import TabView from '@/components/TabView.vue'
 import IconButton from '@/components/IconButton.vue'
@@ -33,6 +34,7 @@ import { useMachinesStore } from '@/stores/machines'
 import { useNotificationsStore } from '@/stores/notifications'
 import { useQueuesStore } from '@/stores/queues'
 import { useWindowNudgeStore } from '@/stores/windowNudge'
+import { useNotesStore } from '@/stores/notes'
 import { queueTarget } from '@/lib/notifications'
 import { useTreeStore } from '@/stores/tree'
 import { useThemeStore } from '@/stores/theme'
@@ -40,7 +42,7 @@ import { useWindowsStore } from '@/stores/windows'
 import { useProjectsStore } from '@/stores/projects'
 import { useToastsStore } from '@/stores/toasts'
 import { useSessionsStore } from '@/stores/sessions'
-import { Clock3, EyeOff, FolderSearch, Keyboard, ListOrdered, PanelLeftClose, PanelLeftOpen, Search, SquareTerminal, UserRound } from 'lucide-vue-next'
+import { Clock3, EyeOff, FileText, FolderSearch, Keyboard, ListOrdered, PanelLeftClose, PanelLeftOpen, Search, SquareTerminal, UserRound } from 'lucide-vue-next'
 import { isEditableTarget, isTerminalTarget, isTreeTarget, matchingShortcut, shortcutLabels, shortcutPlatform, shortcuts } from '@/lib/shortcuts'
 import { parseSessionRef, projectTree, refOf, sessionKey, sessionMachine, sessionRef, visibleOpenSessionNames, windowKey } from '@/lib/tree'
 import { dispatchPaletteAction } from '@/lib/paletteActions'
@@ -62,6 +64,7 @@ const sessions = useSessionsStore()
 const notifications = useNotificationsStore()
 const queuesStore = useQueuesStore()
 const windowNudge = useWindowNudgeStore()
+const notes = useNotesStore()
 const windowNudgeOpen = ref(false)
 const hasRunningQueue = computed(() => queuesStore.queues.some((queue) => queue.status === 'running'))
 
@@ -706,6 +709,11 @@ function closeTab(id: string) {
   if (layout.tabs.length === 0) app.showList()
 }
 
+async function signOut() {
+  await notes.persist()
+  await auth.logout()
+}
+
 // Signed in: the saved layout first (before any terminal mounts), then live
 // state; the server pushes every change.
 watch(
@@ -715,6 +723,7 @@ watch(
       disarmFocusMode()
       recentSessionNames.value = []
       theme.signOut()
+      notes.signOut()
       live.stop()
       layout.reset()
       app.showList()
@@ -725,6 +734,7 @@ watch(
       layout.load(),
       tree.load(),
       theme.load(),
+      notes.load(),
       projects.load().catch((error) => console.warn("hostbud: can't load projects", error)),
     ])
     tree.sync()
@@ -749,6 +759,7 @@ watch(
 const flushState = () => {
   layout.flush()
   tree.flush()
+  void notes.persist(true)
 }
 // Coming back to this tab or device picks up the order saved elsewhere.
 const onVisibilityChange = () => {
@@ -830,6 +841,9 @@ onUnmounted(() => {
       <IconButton label="Browse files" @click="browseFiles">
         <FolderSearch :size="18" aria-hidden="true" />
       </IconButton>
+      <IconButton label="Notes" @click="notes.openList()">
+        <FileText :size="18" aria-hidden="true" />
+      </IconButton>
       <IconButton v-if="installedApp" :label="pwaKeyboardOpen ? 'Hide keyboard' : 'Show keyboard'" @click="togglePwaKeyboard">
         <Keyboard :size="18" aria-hidden="true" />
       </IconButton>
@@ -876,7 +890,7 @@ onUnmounted(() => {
               </label>
             </fieldset>
             <button type="button" class="min-h-11 w-full rounded px-2 text-left" @click="openSettings">Settings</button>
-            <button type="button" class="min-h-11 w-full rounded px-2 text-left" @click="auth.logout()">Sign out</button>
+            <button type="button" class="min-h-11 w-full rounded px-2 text-left" @click="signOut">Sign out</button>
           </div>
         </details>
       </div>
@@ -982,6 +996,7 @@ onUnmounted(() => {
     <ServersDialog v-model:open="serversOpen" :compact="compact" />
     <SettingsDialog v-model:open="settingsOpen" :compact="compact" :machine="MACHINE" />
     <WindowNudgeDialog v-model:open="windowNudgeOpen" :compact="compact" />
+    <NotesDialog />
     <ShortcutsDialog :open="shortcutsOpen" @update:open="closeShortcuts" />
     <KillProjectSessionsDialog :machine="killingProject?.machineId ?? MACHINE" :project="killingProject" :sessions="killingProjectSessions" :compact="compact" @killed="onKilledOn(killingProject?.machineId ?? MACHINE, $event)" @done="killingProject = null" @cancel="killingProject = null" />
     <RemoveProjectDialog :project="removingProject" :session-count="removePreview.count" :destinations="removePreview.destinations" :display-path="removingProjectPath" @cancel="removingProject = null" @removed="onProjectRemoved" />
