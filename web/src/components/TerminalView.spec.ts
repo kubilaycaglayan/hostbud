@@ -8,6 +8,7 @@ import { useSessionsStore } from '@/stores/sessions'
 import { useTreeStore } from '@/stores/tree'
 import { useToastsStore } from '@/stores/toasts'
 import { useThemeStore } from '@/stores/theme'
+import { useTerminalSettingsStore } from '@/stores/terminalSettings'
 import { useMachinesStore } from '@/stores/machines'
 
 // Fake xterm (hoisted: vi.mock factories run before the module body).
@@ -1004,8 +1005,8 @@ describe('TerminalView', () => {
     const w = await mountTerm()
     const options = h.terms[0].options
     expect(options.smoothScrollDuration).toBe(100)
-    // Rows per notch and direction stay xterm's defaults.
-    expect(options.scrollSensitivity).toBeUndefined()
+    // The configurable multiplier starts at xterm's current default.
+    expect(options.scrollSensitivity).toBe(1)
     expect(options.fastScrollSensitivity).toBeUndefined()
     // hostbud doesn't intercept the wheel itself: no scroll requests of its
     // own to duplicate or skip (copy-mode scrolling is tmux's, via the mouse).
@@ -1015,6 +1016,15 @@ describe('TerminalView', () => {
     await flushPromises()
     expect(fetchSpy).not.toHaveBeenCalled()
     expect(FakeWS.all[0].sent).toEqual([])
+    w.unmount()
+  })
+
+  it('updates xterm wheel sensitivity in mounted terminals immediately', async () => {
+    const w = await mountTerm()
+    expect(h.terms[0].options.scrollSensitivity).toBe(1)
+    useTerminalSettingsStore().setScrollSensitivity(2.5)
+    await w.vm.$nextTick()
+    expect(h.terms[0].options.scrollSensitivity).toBe(2.5)
     w.unmount()
   })
 

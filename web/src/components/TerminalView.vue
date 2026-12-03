@@ -36,6 +36,7 @@ import { useSessionsStore } from '@/stores/sessions'
 import { useTreeStore } from '@/stores/tree'
 import { useToastsStore } from '@/stores/toasts'
 import { useThemeStore } from '@/stores/theme'
+import { useTerminalSettingsStore } from '@/stores/terminalSettings'
 import { matchingShortcut, shouldInterceptGlobalShortcut, shortcutPlatform } from '@/lib/shortcuts'
 import { attachTouchScroll } from '@/lib/touchScroll'
 import { MAX_TERMINAL_FONT_SIZE, MIN_TERMINAL_FONT_SIZE, setTerminalFontSize, terminalFontSize } from '@/lib/terminalFontSize'
@@ -117,6 +118,7 @@ let last = { cols: 0, rows: 0 }
 const auth = useAuthStore()
 const machines = useMachinesStore()
 const theme = useThemeStore()
+const terminalSettings = useTerminalSettingsStore()
 const projects = useProjectsStore()
 const sessions = useSessionsStore()
 const tree = useTreeStore()
@@ -716,11 +718,13 @@ onMounted(async () => {
     // OSC 8 hyperlinks: http(s) only; hovering shows the real target.
     linkHandler: hyperlinkHandler((h) => (linkHover.value = h)),
     scrollback: 5000,
+    scrollSensitivity: terminalSettings.scrollSensitivity,
     smoothScrollDuration: WHEEL_SMOOTH_SCROLL_MS,
     // Legible text on backgrounds a program chose for another theme (M8 T7).
     minimumContrastRatio: TERMINAL_MIN_CONTRAST,
     theme: theme.resolved === 'dark' ? darkTerminalTheme : theme.resolved === 'solarized' ? solarizedTerminalTheme : theme.resolved === 'dimmed' ? dimmedTerminalTheme : lightTerminalTheme,
   })
+  watch(() => terminalSettings.scrollSensitivity, (value) => { t.options.scrollSensitivity = value })
   fit = new FitAddon()
   t.loadAddon(fit)
   t.loadAddon(new WebLinksAddon(activatePrintedLink))
@@ -889,6 +893,7 @@ onMounted(async () => {
         return null
       },
       termTheme: () => ({ background: String(t.options.theme?.background ?? ''), foreground: String(t.options.theme?.foreground ?? '') }),
+      termScrollSensitivity: () => Number(t.options.scrollSensitivity ?? 1),
     }, () => ({ session: props.session, active: props.active, focused: takesInput() }))
 })
 

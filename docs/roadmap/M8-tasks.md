@@ -503,3 +503,10 @@ Current UI note (26/11/2026): the status emoji and its reserved gutter slot were
 - **E2E:** T45 scenarios are in `test/e2e/tests/notes.spec.ts` and `notes.phone.spec.ts`. Type-check only; full browser execution remains on demand.
 - **Done:** Notes are stored per account with no migration or new environment variables. No host configuration changes.
 - **Verification (2026-12-01):** `make lint test` passes, including Go unit/integration tests, frontend tests, shell/docs checks and E2E `tsc`; E2E execution remains open on demand. `make gitleaks` reports no leaks.
+
+## T46 — Tune touchpad scroll speed in Settings
+
+- Add a 1×–5× slider in Settings → Terminal scrolling, in 0.25× steps. Show the selected value in parentheses, start at xterm's existing 1× default, apply changes immediately to all mounted terminals and remember the value in this browser across reloads. The setting scales xterm's scrollback and mouse-reporting wheel paths.
+- **Tests:** U: T46 `terminalSettings` store validation/default/persistence, `SettingsDialog.spec.ts` label/default/live persistence, and `TerminalView.spec.ts` mounted-terminal live update. I: n/a because the preference is browser-local and uses xterm's existing wheel handling; no server contract changes.
+- **E2E:** T46 *Touchpad scroll speed updates open terminals and persists* (`terminal-scroll-settings.spec.ts`, desktop): verify default 1×, live update to 2.5×, persisted browser value, and restored setting after reload. Type-check only; browser execution is on demand.
+- **Done:** Slider changes apply to open terminals immediately, the selected multiplier is displayed in parentheses and persists after reload. No environment or host configuration changes.

@@ -76,6 +76,18 @@ describe('SettingsDialog', () => {
     expect(details).toContain('Flags are advisory and never advance a queue')
   })
 
+  it('shows the current touchpad speed in parentheses and remembers slider changes', async () => {
+    await mountSettings(null)
+    const slider = $$('[aria-label="Touchpad scroll speed"]')[0] as HTMLInputElement
+    expect(slider.value).toBe('1')
+    expect($$('[data-testid="terminal-scroll-settings"]')[0].textContent).toContain('(1×)')
+    slider.value = '2.5'
+    slider.dispatchEvent(new Event('input', { bubbles: true }))
+    await flushPromises()
+    expect($$('[data-testid="terminal-scroll-settings"]')[0].textContent).toContain('(2.5×)')
+    expect(localStorage.getItem('hostbud.terminalScrollSensitivity')).toBe('2.5')
+  })
+
   it('loads a configured cap; empty uses the parallel default', async () => {
     await mountSettings(3)
     expect(input().value).toBe('3')

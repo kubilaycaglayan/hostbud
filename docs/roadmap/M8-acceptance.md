@@ -94,6 +94,11 @@ Every criterion has U (unit), I (integration) and E (end-to-end) coverage. Integ
   - Status (2026-09-27): U and I written and passing; E written and type-checked, run pending (on demand). Deployed at the owner's request; the owner confirmed plain tmux and Claude Code scrolling on the phone.
   - **Manual (owner, open):** tune the momentum feel (friction, speed cap) in the iPhone 13 Pro PWA.
 
+- [ ] Settings exposes a touchpad scroll speed multiplier from 1× to 5× in 0.25× steps, shows the selected value in parentheses, starts at the current xterm default (1×), updates open terminals immediately and remembers the preference across reloads in the same browser. The multiplier scales xterm scrollback and forwarded wheel reports.
+  - U: T46 `terminalSettings` covers default, bounds and persistence; `SettingsDialog.spec.ts` covers slider, parenthetical value and live save; `TerminalView.spec.ts` covers updating mounted xterm instances.
+  - I: n/a: preference is browser-local and uses xterm's existing wheel behavior; no backend or SSH contract changes.
+  - E: T46 *Touchpad scroll speed updates open terminals and persists* (`terminal-scroll-settings.spec.ts`, desktop), verifying the default, immediate xterm update and reload persistence. Written and type-checked; browser execution is pending on demand.
+
 ## Mobile terminal input
 
 - [ ] Long-pressing a word selects it at the visible xterm buffer row and exposes Copy.

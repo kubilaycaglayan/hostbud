@@ -9,6 +9,7 @@ import NotificationSettings from './NotificationSettings.vue'
 import { capacityError, capacityValue } from '@/lib/queue'
 import { useNotificationsStore } from '@/stores/notifications'
 import { useQueuesStore } from '@/stores/queues'
+import { useTerminalSettingsStore, MIN_TERMINAL_SCROLL_SENSITIVITY, MAX_TERMINAL_SCROLL_SENSITIVITY } from '@/stores/terminalSettings'
 import { describeError } from '@/stores/toasts'
 
 // Settings (V2-M2): the per-machine cap on parallel queue runs. The server
@@ -19,6 +20,7 @@ const open = defineModel<boolean>('open', { default: false })
 
 const queues = useQueuesStore()
 const notifications = useNotificationsStore()
+const terminalSettings = useTerminalSettingsStore()
 const text = ref('')
 const saved = ref('')
 const savedText = ref('')
@@ -99,6 +101,25 @@ async function persist() {
         </div>
         <div class="min-h-0 flex-1 overflow-y-auto p-3">
           <NotificationSettings class="mb-4 border-b border-border pb-4" />
+          <section class="mb-4 border-b border-border pb-4 text-sm" data-testid="terminal-scroll-settings">
+            <h2 class="font-bold">Terminal scrolling</h2>
+            <label class="mt-2 block" for="terminal-scroll-sensitivity">
+              Touchpad scroll speed ({{ terminalSettings.scrollSensitivity.toFixed(2).replace(/0+$/, '').replace(/\.$/, '') }}×)
+            </label>
+            <input
+              id="terminal-scroll-sensitivity"
+              aria-label="Touchpad scroll speed"
+              type="range"
+              autocomplete="off"
+              :min="MIN_TERMINAL_SCROLL_SENSITIVITY"
+              :max="MAX_TERMINAL_SCROLL_SENSITIVITY"
+              step="0.25"
+              :value="terminalSettings.scrollSensitivity"
+              class="mt-2 w-full accent-accent"
+              @input="terminalSettings.setScrollSensitivity(Number(($event.target as HTMLInputElement).value))"
+            >
+            <p class="text-muted">Updates open terminals immediately and is remembered in this browser. Higher values scroll farther per gesture.</p>
+          </section>
           <section v-if="supervisor" data-testid="supervisor-settings" class="mb-4 border-b border-border pb-4 text-sm">
             <h2 class="font-bold">Quiet run supervisor</h2>
             <p v-if="!supervisor.enabled" class="mt-1 text-muted">Off. {{ supervisor.reason }}</p>

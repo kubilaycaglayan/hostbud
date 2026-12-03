@@ -230,6 +230,8 @@ A session belongs to its `session_links` project when a link exists on the same 
 
 **Search** (`TerminalSearch.vue`, `@xterm/addon-search`): Ctrl+Shift+F, Cmd+F, Cmd+Shift+F or the 🔍 button (plain Ctrl+F stays readline's). It searches xterm's buffer: the screen plus the scrollback received since attaching (kept across auto-reconnects). tmux history from before the attach is copy mode's job (`prefix [`, then `?`). Match case and Regex options, a match count, all matches highlighted and the current one emphasized, Enter/Shift+Enter for next/previous, Escape closes and refocuses the terminal; an invalid regex shows "Invalid pattern". The addon only re-highlights for a new term, so an option change clears its cache first.
 
+**Terminal scroll sensitivity** (`stores/terminalSettings.ts`): Settings exposes xterm's `scrollSensitivity` as a 1×–5× slider in 0.25× steps. The current value is shown in parentheses, starts at xterm's default 1× and updates every mounted terminal immediately. It scales touchpad and mouse-wheel deltas both when xterm scrolls its local buffer and when xterm encodes mouse-wheel reports for tmux or a mouse-aware application. The preference is stored in this browser's local storage and survives reloads; it is not account-synced. If browser storage is unavailable, the setting applies for the current page session only.
+
 **Frontend terminal:** `@xterm/xterm` + addons `fit`, `webgl` (fallback to canvas/DOM), `web-links`, `unicode11`, `search`, `clipboard`. Font: a bundled Nerd-Font-compatible monospace (self-hosted, no external CDN).
 
 ---

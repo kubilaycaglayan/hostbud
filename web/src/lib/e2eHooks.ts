@@ -20,6 +20,7 @@ export interface TermHooks {
   /** Where the last on-screen occurrence of `needle` is drawn (page px). */
   termTextRect: (needle: string) => { x: number; y: number; width: number; height: number } | null
   termTheme: () => { background: string; foreground: string }
+  termScrollSensitivity: () => number
 }
 
 export interface PaneInfo {
@@ -37,6 +38,7 @@ export interface HostbudHooks {
   termViewport: (session?: string) => string
   termTextRect: (needle: string, session?: string) => Rect | null
   termTheme: (session?: string) => { background: string; foreground: string }
+  termScrollSensitivity: (session?: string) => number
   /** The registered terminals (mounted panes), in layout order. */
   panes: () => PaneInfo[]
 }
@@ -67,6 +69,7 @@ const hooks: HostbudHooks = {
   termViewport: (s) => pick(s)?.termViewport() ?? '',
   termTextRect: (needle, s) => pick(s)?.termTextRect(needle) ?? null,
   termTheme: (s) => pick(s)?.termTheme() ?? { background: '', foreground: '' },
+  termScrollSensitivity: (s) => pick(s)?.termScrollSensitivity() ?? 1,
   panes: () => [...registry.values()].map((e) => e.info()),
 }
 
