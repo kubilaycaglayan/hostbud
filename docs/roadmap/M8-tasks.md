@@ -510,3 +510,9 @@ Current UI note (26/11/2026): the status emoji and its reserved gutter slot were
 - **Tests:** U: T46 `terminalSettings` store validation/default/persistence, `SettingsDialog.spec.ts` label/default/live persistence, and `TerminalView.spec.ts` mounted-terminal live update. I: n/a because the preference is browser-local and uses xterm's existing wheel handling; no server contract changes.
 - **E2E:** T46 *Touchpad scroll speed updates open terminals and persists* (`terminal-scroll-settings.spec.ts`, desktop): verify default 1×, live update to 2.5×, persisted browser value, and restored setting after reload. Type-check only; browser execution is on demand.
 - **Done:** Slider changes apply to open terminals immediately, the selected multiplier is displayed in parentheses and persists after reload. No environment or host configuration changes.
+
+## T47 — Scroll the installed PWA toolbar horizontally
+
+- Keep the installed app's toolbar on one swipeable row and place the Account menu below the scroll area.
+- **Tests:** U: T47 `App.spec.ts` verifies the installed toolbar scrolls on a single row. I: n/a because overflow and menu placement are browser layout concerns.
+- **E2E:** T47 *Installed phone PWA toolbar scrolls to Notes, Servers and Account* (`pwa.phone.spec.ts`) checks the trailing controls and opens Settings from Account on a narrow viewport. Type-checked; execution on demand.

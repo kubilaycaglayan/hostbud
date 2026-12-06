@@ -819,81 +819,82 @@ onUnmounted(() => {
     :class="{ 'pwa-landscape-terminal': installedApp && landscape && hasTabs }"
   >
     <HostBanner :machine="host" />
-    <header class="flex min-h-12 items-center border-b border-border bg-surface sm:px-3" :class="installedApp ? 'flex-nowrap gap-0 px-1' : 'flex-wrap gap-1 px-2'">
-      <IconButton
-        v-if="!compact || hasTabs"
-        :label="sidebarExpanded ? 'Hide sidebar' : 'Show sidebar'"
-        aria-controls="sessions-sidebar"
-        :aria-expanded="sidebarExpanded"
-        @click="showTree"
-      >
-        <PanelLeftClose v-if="sidebarExpanded" :size="18" aria-hidden="true" />
-        <PanelLeftOpen v-else :size="18" aria-hidden="true" />
-      </IconButton>
-      <!-- The installed PWA hides the name so the actions and Account fit on one row. -->
-      <h1 class="mx-1.5 font-bold text-accent" :class="{ 'sr-only': installedApp }">
-        hostbud
-      </h1>
-      <!-- M8 T1: the app-wide actions follow the host name. -->
-      <IconButton label="New session" @click="newSession">
-        <SquareTerminal :size="18" aria-hidden="true" />
-      </IconButton>
-      <IconButton label="Browse files" @click="browseFiles">
-        <FolderSearch :size="18" aria-hidden="true" />
-      </IconButton>
-      <IconButton v-if="installedApp" :label="pwaKeyboardOpen ? 'Hide keyboard' : 'Show keyboard'" @click="togglePwaKeyboard">
-        <Keyboard :size="18" aria-hidden="true" />
-      </IconButton>
-      <IconButton label="Queue" :emphasized="hasRunningQueue" @click="openQueue">
-        <ListOrdered :size="18" aria-hidden="true" />
-      </IconButton>
-      <button
-        type="button"
-        aria-label="Window nudge"
-        title="Window nudge"
-        :aria-pressed="windowNudge.settings?.enabled === true"
-        class="touch-target inline-flex shrink-0 items-center justify-center rounded border px-2 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-        :class="windowNudge.settings?.enabled ? 'border-orange-600 bg-orange-500 text-white' : 'border-border text-fg hover:bg-tree-header'"
-        @click="windowNudgeOpen = true"
-      >
-        <Clock3 :size="18" aria-hidden="true" />
-        <span class="sr-only">Window nudge</span>
-      </button>
-      <IconButton
-        v-if="compact || coarsePointer"
-        label="Command palette"
-        @click="openPalette"
-      >
-        <Search :size="18" aria-hidden="true" />
-      </IconButton>
-      <div data-header-right-actions class="ml-auto flex shrink-0 items-center gap-1">
-        <IconButton label="Notes" @click="notes.openList()">
-          <FileText :size="18" aria-hidden="true" />
+    <header class="relative flex min-h-12 min-w-0 shrink-0 border-b border-border bg-surface">
+      <div data-header-toolbar class="flex min-w-0 flex-1 items-center sm:px-3" :class="installedApp ? 'flex-nowrap gap-0 overflow-x-auto px-1 [scrollbar-width:none]' : 'flex-wrap gap-1 px-2'">
+        <IconButton
+          v-if="!compact || hasTabs"
+          :label="sidebarExpanded ? 'Hide sidebar' : 'Show sidebar'"
+          aria-controls="sessions-sidebar"
+          :aria-expanded="sidebarExpanded"
+          @click="showTree"
+        >
+          <PanelLeftClose v-if="sidebarExpanded" :size="18" aria-hidden="true" />
+          <PanelLeftOpen v-else :size="18" aria-hidden="true" />
         </IconButton>
-        <IconButton label="Add server" @click="openServers">
-          <ServerStatusIcon />
+        <h1 class="mx-1.5 font-bold text-accent" :class="{ 'sr-only': installedApp }">
+          hostbud
+        </h1>
+        <!-- M8 T1: the app-wide actions follow the host name. -->
+        <IconButton label="New session" @click="newSession">
+          <SquareTerminal :size="18" aria-hidden="true" />
         </IconButton>
-        <IconButton v-if="focusAvailable" label="Focus mode" :emphasized="focusArmed" :aria-pressed="focusArmed" @click="toggleFocusArmed">
-          <EyeOff :size="18" aria-hidden="true" />
+        <IconButton label="Browse files" @click="browseFiles">
+          <FolderSearch :size="18" aria-hidden="true" />
         </IconButton>
-        <div class="min-w-0 text-sm text-muted">
-          <details ref="accountMenu" class="relative" :open="accountOpen" @toggle="accountOpen = ($event.target as HTMLDetailsElement).open" @keydown.escape="accountOpen = false">
-            <!-- WebKit and the accessibility tree don't expose <summary> as a button everywhere. -->
-            <!-- Same compact box and touch target as the IconButton actions. -->
-            <summary role="button" aria-label="Account" title="Account" :aria-expanded="accountOpen" class="touch-target group flex cursor-pointer list-none items-center justify-center rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"><span data-icon-box class="inline-flex items-center justify-center rounded border border-border p-1 group-hover:bg-tree-header"><UserRound :size="18" aria-hidden="true" /></span></summary>
-            <div class="absolute right-0 top-full z-30 mt-1 w-56 rounded border border-border bg-surface p-2 shadow-lg">
-              <p class="truncate px-2 py-2" data-testid="account-email">{{ auth.email }}</p>
-              <fieldset class="px-2 py-1" aria-label="Theme">
-                <legend class="py-1 text-xs text-muted">Theme</legend>
-                <label v-for="choice in themeChoices" :key="choice.mode" class="touch-target flex min-h-11 items-center gap-2">
-                  <input type="radio" name="theme" autocomplete="off" :value="choice.mode" :checked="theme.mode === choice.mode" class="theme-radio" @change="theme.setMode(choice.mode)">
-                  {{ choice.label }}
-                </label>
-              </fieldset>
-              <button type="button" class="min-h-11 w-full rounded px-2 text-left" @click="openSettings">Settings</button>
-              <button type="button" class="min-h-11 w-full rounded px-2 text-left" @click="signOut">Sign out</button>
-            </div>
-          </details>
+        <IconButton v-if="installedApp" :label="pwaKeyboardOpen ? 'Hide keyboard' : 'Show keyboard'" @click="togglePwaKeyboard">
+          <Keyboard :size="18" aria-hidden="true" />
+        </IconButton>
+        <IconButton label="Queue" :emphasized="hasRunningQueue" @click="openQueue">
+          <ListOrdered :size="18" aria-hidden="true" />
+        </IconButton>
+        <button
+          type="button"
+          aria-label="Window nudge"
+          title="Window nudge"
+          :aria-pressed="windowNudge.settings?.enabled === true"
+          class="touch-target inline-flex shrink-0 items-center justify-center rounded border px-2 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          :class="windowNudge.settings?.enabled ? 'border-orange-600 bg-orange-500 text-white' : 'border-border text-fg hover:bg-tree-header'"
+          @click="windowNudgeOpen = true"
+        >
+          <Clock3 :size="18" aria-hidden="true" />
+          <span class="sr-only">Window nudge</span>
+        </button>
+        <IconButton
+          v-if="compact || coarsePointer"
+          label="Command palette"
+          @click="openPalette"
+        >
+          <Search :size="18" aria-hidden="true" />
+        </IconButton>
+        <div data-header-right-actions class="ml-auto flex shrink-0 items-center gap-1">
+          <IconButton label="Notes" @click="notes.openList()">
+            <FileText :size="18" aria-hidden="true" />
+          </IconButton>
+          <IconButton label="Add server" @click="openServers">
+            <ServerStatusIcon />
+          </IconButton>
+          <IconButton v-if="focusAvailable" label="Focus mode" :emphasized="focusArmed" :aria-pressed="focusArmed" @click="toggleFocusArmed">
+            <EyeOff :size="18" aria-hidden="true" />
+          </IconButton>
+          <div class="min-w-0 text-sm text-muted">
+            <details ref="accountMenu" :class="{ relative: !installedApp }" :open="accountOpen" @toggle="accountOpen = ($event.target as HTMLDetailsElement).open" @keydown.escape="accountOpen = false">
+              <!-- WebKit and the accessibility tree don't expose <summary> as a button everywhere. -->
+              <!-- Same compact box and touch target as the IconButton actions. -->
+              <summary role="button" aria-label="Account" title="Account" :aria-expanded="accountOpen" class="touch-target group flex cursor-pointer list-none items-center justify-center rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"><span data-icon-box class="inline-flex items-center justify-center rounded border border-border p-1 group-hover:bg-tree-header"><UserRound :size="18" aria-hidden="true" /></span></summary>
+              <div class="absolute top-full z-30 mt-1 w-56 rounded border border-border bg-surface p-2 shadow-lg" :class="installedApp ? 'right-1 sm:right-3' : 'right-0'">
+                <p class="truncate px-2 py-2" data-testid="account-email">{{ auth.email }}</p>
+                <fieldset class="px-2 py-1" aria-label="Theme">
+                  <legend class="py-1 text-xs text-muted">Theme</legend>
+                  <label v-for="choice in themeChoices" :key="choice.mode" class="touch-target flex min-h-11 items-center gap-2">
+                    <input type="radio" name="theme" autocomplete="off" :value="choice.mode" :checked="theme.mode === choice.mode" class="theme-radio" @change="theme.setMode(choice.mode)">
+                    {{ choice.label }}
+                  </label>
+                </fieldset>
+                <button type="button" class="min-h-11 w-full rounded px-2 text-left" @click="openSettings">Settings</button>
+                <button type="button" class="min-h-11 w-full rounded px-2 text-left" @click="signOut">Sign out</button>
+              </div>
+            </details>
+          </div>
         </div>
       </div>
     </header>

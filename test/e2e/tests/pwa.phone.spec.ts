@@ -213,3 +213,22 @@ test('(T7) Theme and status-bar metadata are present on phones', async ({ page }
   await expect(page.locator('meta[name="apple-mobile-web-app-status-bar-style"]')).toHaveAttribute('content', 'black-translucent')
   await expect(page.locator('meta[name="viewport"]')).toHaveAttribute('content', /viewport-fit=cover/)
 })
+
+test('(T47) Installed phone PWA toolbar scrolls to Notes, Servers and Account', async ({ page, ui }) => {
+  await page.setViewportSize({ width: 320, height: 700 })
+  await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }))
+  await ui.open()
+
+  const toolbar = page.locator('[data-header-toolbar]')
+  const account = toolbar.getByRole('button', { name: 'Account' })
+  await expect(account).not.toBeInViewport({ ratio: 1 })
+  await toolbar.evaluate((element) => { element.scrollLeft = element.scrollWidth })
+
+  await expect(toolbar.getByRole('button', { name: 'Notes' })).toBeInViewport({ ratio: 1 })
+  await expect(toolbar.getByRole('button', { name: 'Add server' })).toBeInViewport({ ratio: 1 })
+  await expect(account).toBeInViewport({ ratio: 1 })
+  await account.tap()
+  await expect(page.getByRole('button', { name: 'Settings', exact: true })).toBeInViewport({ ratio: 1 })
+  await page.getByRole('button', { name: 'Settings', exact: true }).tap()
+  await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible()
+})
