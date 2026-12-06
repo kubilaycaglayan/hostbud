@@ -198,7 +198,7 @@ describe('App shell', () => {
     }
   })
 
-  it('hides the app name visually in the installed PWA', async () => {
+  it('uses a scrollable toolbar and hides the app name visually in the installed PWA', async () => {
     vi.stubGlobal('matchMedia', vi.fn((media: string) => ({
       media,
       matches: media === '(display-mode: standalone)',
@@ -209,6 +209,7 @@ describe('App shell', () => {
     const wrapper = mount(App)
     await flushPromises()
     expect(wrapper.get('header h1').classes()).toContain('sr-only')
+    expect(wrapper.get('header .overflow-x-auto').text()).toContain('hostbud')
     expect(wrapper.get('header').classes()).toContain('flex-nowrap')
     expect(wrapper.get('header').classes()).toContain('gap-0')
     expect(wrapper.get('header button[aria-label="Show keyboard"]')).toBeTruthy()
