@@ -40,9 +40,10 @@ import { useTreeStore } from '@/stores/tree'
 import { useThemeStore } from '@/stores/theme'
 import { useWindowsStore } from '@/stores/windows'
 import { useProjectsStore } from '@/stores/projects'
+import { useLatencyStore } from '@/stores/latency'
 import { useToastsStore } from '@/stores/toasts'
 import { useSessionsStore } from '@/stores/sessions'
-import { Clock3, EyeOff, FileText, FolderSearch, Keyboard, ListOrdered, PanelLeftClose, PanelLeftOpen, Search, SquareTerminal, UserRound } from 'lucide-vue-next'
+import { Clock3, EyeOff, FileText, FolderSearch, Gauge, Keyboard, ListOrdered, PanelLeftClose, PanelLeftOpen, Search, SquareTerminal, UserRound } from 'lucide-vue-next'
 import { isEditableTarget, isTerminalTarget, isTreeTarget, matchingShortcut, shortcutLabels, shortcutPlatform, shortcuts } from '@/lib/shortcuts'
 import { parseSessionRef, projectTree, refOf, sessionKey, sessionMachine, sessionRef, visibleOpenSessionNames, windowKey } from '@/lib/tree'
 import { dispatchPaletteAction } from '@/lib/paletteActions'
@@ -59,6 +60,7 @@ const tree = useTreeStore()
 const theme = useThemeStore()
 const windows = useWindowsStore()
 const projects = useProjectsStore()
+const latency = useLatencyStore()
 const toasts = useToastsStore()
 const sessions = useSessionsStore()
 const notifications = useNotificationsStore()
@@ -253,6 +255,12 @@ function openAtWindow(ref: string, window: string, pane?: string) {
   drawerOpen.value = false
   if (!windows.openAt(machine, name, window, pane)) return
   app.showTerminal()
+}
+
+function measureLatency() {
+  if (compact.value) return
+  const pane = layout.focused
+  if (pane) latency.start(pane.id)
 }
 
 /** A list row's "Open in split": beside the active tab's focused pane. */
@@ -841,6 +849,18 @@ onUnmounted(() => {
         <IconButton label="Browse files" @click="browseFiles">
           <FolderSearch :size="18" aria-hidden="true" />
         </IconButton>
+        <button
+          v-if="!compact"
+          type="button"
+          data-testid="ws-latency"
+          aria-label="Measure WebSocket latency"
+          title="Measure WebSocket latency"
+          class="touch-target inline-flex min-w-11 shrink-0 items-center justify-center rounded border border-border px-2 py-1 tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          @click="measureLatency"
+        >
+          <Gauge v-if="!latency.display" :size="18" aria-hidden="true" />
+          <span v-else>{{ latency.display }}</span>
+        </button>
         <IconButton v-if="installedApp" :label="pwaKeyboardOpen ? 'Hide keyboard' : 'Show keyboard'" @click="togglePwaKeyboard">
           <Keyboard :size="18" aria-hidden="true" />
         </IconButton>

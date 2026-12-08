@@ -31,6 +31,8 @@ import { applyModifiers, createModifiers } from '@/lib/keyBar'
 import { createCopyModeController } from '@/lib/copyMode'
 import { useAuthStore } from '@/stores/auth'
 import { useMachinesStore } from '@/stores/machines'
+import { useLayoutStore } from '@/stores/layout'
+import { useLatencyStore } from '@/stores/latency'
 import { useProjectsStore } from '@/stores/projects'
 import { useSessionsStore } from '@/stores/sessions'
 import { useTreeStore } from '@/stores/tree'
@@ -117,6 +119,8 @@ let backspaceRepeatInterval: ReturnType<typeof setInterval> | null = null
 let last = { cols: 0, rows: 0 }
 const auth = useAuthStore()
 const machines = useMachinesStore()
+const layout = useLayoutStore()
+const latency = useLatencyStore()
 const theme = useThemeStore()
 const terminalSettings = useTerminalSettingsStore()
 const projects = useProjectsStore()
@@ -171,6 +175,12 @@ let suppressNextTouchLinkOpen = false
 let pointerStart: { id: number; type: string; x: number; y: number } | null = null
 let pointerMoved = false
 let capturedLinkClick: { x: number; y: number; expiresAt: number } | null = null
+
+function updateLatencyMeasurement() {
+  conn?.setLatencyMeasurement(Boolean(latency.active) && latency.paneId === props.paneId && layout.focused?.id === props.paneId)
+}
+
+watch([() => latency.active, () => latency.paneId, () => layout.focused?.id], updateLatencyMeasurement)
 
 function enterScrollMode() {
   void copyMode.action('enter')
@@ -442,7 +452,10 @@ function connect() {
         }
       })
     },
-    onDiagnostics: (value) => Object.assign(diagnostics, value),
+    onDiagnostics: (value) => {
+      Object.assign(diagnostics, value)
+      latency.report(props.paneId, value.pingMs)
+    },
     onState: (s, info) => {
       state.value = s
       attempt.value = info.attempt
@@ -459,6 +472,7 @@ function connect() {
     stillAuthorized: () => auth.stillAuthorized(),
     onSignedOut: () => auth.sessionEnded(),
   })
+  updateLatencyMeasurement()
 }
 
 /** Fits the terminal to its box and tells the server about new sizes. */

@@ -136,6 +136,19 @@ describe('TermConnection', () => {
     expect(socket().sent).toEqual(['{"type":"ping","id":1}', '{"type":"ping","id":2}'])
   })
 
+  it('uses the faster ping cadence only while latency measurement is enabled', () => {
+    const { conn, socket } = setup()
+    socket().open()
+    conn.setLatencyMeasurement(true)
+    vi.advanceTimersByTime(DIAGNOSTICS_PING_EVERY_MS)
+    expect(socket().sent).toEqual(['{"type":"ping","id":1}'])
+    conn.setLatencyMeasurement(false)
+    vi.advanceTimersByTime(DIAGNOSTICS_PING_EVERY_MS)
+    expect(socket().sent).toEqual(['{"type":"ping","id":1}'])
+    vi.advanceTimersByTime(PING_EVERY_MS)
+    expect(socket().sent).toEqual(['{"type":"ping","id":1}', '{"type":"ping","id":2}'])
+  })
+
   it('25 s without any frame ⇒ closed and disconnected (a hung connection)', () => {
     const { socket, states } = setup()
     socket().open()

@@ -12,6 +12,7 @@ import { useQueuesStore } from './queues'
 import { useWindowNudgeStore } from './windowNudge'
 import { useTreeStore } from './tree'
 import { useWindowsStore } from './windows'
+import { useLatencyStore } from './latency'
 
 /** Owns the /ws/events connection and feeds the machines/sessions stores. */
 export const useLiveStore = defineStore('live', () => {
@@ -74,6 +75,7 @@ export const useLiveStore = defineStore('live', () => {
     useNotificationsStore().reset()
     useTreeStore().reset()
     useWindowsStore().reset()
+    useLatencyStore().stop()
   }
 
   return { state, start, stop, closeEndedSessions }

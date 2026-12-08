@@ -380,6 +380,7 @@ describe('App shell', () => {
     wrapper.unmount()
   })
 
+
   it("creates and opens a default project session from its plus button", async () => {
     const project = { id: 'p1', machineId: 'host', path: '/home/dev/work', name: 'work', sortOrder: 0, pinned: false, createdAt: '', updatedAt: '' }
     stubFetch((method, path) =>

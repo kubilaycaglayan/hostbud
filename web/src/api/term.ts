@@ -76,6 +76,7 @@ export class TermConnection {
   private remotePinger: unknown = null
   private silence: unknown = null
   private diagnosticsEnabled = false
+  private latencyMeasurementEnabled = false
   private nextProbeID = 0
   private pendingPings = new Map<number, number>()
   private pendingInputs = new Map<number, number>()
@@ -104,8 +105,8 @@ export class TermConnection {
     s.onopen = () => {
       this.opened = true
       this.alive()
-      this.pinger = timers.setInterval(() => this.sendPing(), this.diagnosticsEnabled ? DIAGNOSTICS_PING_EVERY_MS : PING_EVERY_MS)
       this.set('open')
+      this.startPinger()
       if (this.diagnosticsEnabled) this.startRemoteProbes()
     }
     s.onmessage = (m) => {
@@ -122,7 +123,7 @@ export class TermConnection {
       } catch {
         return
       }
-      if (ctl.type === 'pong' && ctl.id !== undefined) {
+      if ((this.diagnosticsEnabled || this.latencyMeasurementEnabled) && ctl.type === 'pong' && ctl.id !== undefined) {
         const sentAt = this.pendingPings.get(ctl.id)
         if (sentAt !== undefined) {
           this.diagnostics.pingMs = performance.now() - sentAt
@@ -187,6 +188,13 @@ export class TermConnection {
     this.pinger = this.remotePinger = this.silence = null
   }
 
+  private startPinger() {
+    if (this.pinger !== null) this.timers.clearInterval(this.pinger)
+    this.pinger = this.state === 'open'
+      ? this.timers.setInterval(() => this.sendPing(), this.diagnosticsEnabled || this.latencyMeasurementEnabled ? DIAGNOSTICS_PING_EVERY_MS : PING_EVERY_MS)
+      : null
+  }
+
   private set(s: TermState, code?: number, disconnect?: { code: number | null; reason: string }) {
     this.state = s
     this.h.onState(s, code, disconnect)
@@ -199,7 +207,7 @@ export class TermConnection {
   private sendPing() {
     if (this.state !== 'open') return
     const id = ++this.nextProbeID
-    this.pendingPings.set(id, performance.now())
+    if (this.diagnosticsEnabled || this.latencyMeasurementEnabled) this.pendingPings.set(id, performance.now())
     this.control({ type: 'ping', id })
   }
 
@@ -254,12 +262,15 @@ export class TermConnection {
       if (this.remotePinger !== null) this.timers.clearInterval(this.remotePinger)
       this.remotePinger = null
     }
-    if (this.pinger !== null) this.timers.clearInterval(this.pinger)
-    this.pinger = this.state === 'open'
-      ? this.timers.setInterval(() => this.sendPing(), enabled ? DIAGNOSTICS_PING_EVERY_MS : PING_EVERY_MS)
-      : null
+    this.startPinger()
     if (enabled && this.state === 'open') this.startRemoteProbes()
     if (enabled) this.publishDiagnostics()
+  }
+
+  setLatencyMeasurement(enabled: boolean) {
+    this.latencyMeasurementEnabled = enabled
+    if (!enabled) this.pendingPings.clear()
+    this.startPinger()
   }
 
   /** Keyboard input (xterm's onData); dropped unless open. */
@@ -352,6 +363,7 @@ export class TermSession {
   private attempt = 0
   private closed = false
   private diagnosticsEnabled = false
+  private latencyMeasurementEnabled = false
   private lastDisconnect: { code: number | null; reason: string } | null = null
   private readonly timers: Timers
   state: SessionState = 'connecting'
@@ -411,11 +423,17 @@ export class TermSession {
     )
     this.conn = conn
     conn.setDiagnostics(this.diagnosticsEnabled)
+    conn.setLatencyMeasurement(this.latencyMeasurementEnabled)
   }
 
   setDiagnostics(enabled: boolean) {
     this.diagnosticsEnabled = enabled
     this.conn?.setDiagnostics(enabled)
+  }
+
+  setLatencyMeasurement(enabled: boolean) {
+    this.latencyMeasurementEnabled = enabled
+    this.conn?.setLatencyMeasurement(enabled)
   }
 
   private clearStable() {
