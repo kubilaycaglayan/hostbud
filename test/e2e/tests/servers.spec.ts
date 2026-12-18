@@ -27,6 +27,11 @@ test('(V2-M13 T3) Add a server from the header and remove it', async ({ page, ui
   const row = dialog.getByTestId('server-row').filter({ hasText: 'E2E second' })
   await expect(row).toContainText(`dev@${SERVER_HOST}:22`)
   await expect(row).toContainText('Connected', { timeout: 20_000 })
+  const countSession = uniqueName('e2e-count')
+  await server.tmux('new-session', '-d', '-s', countSession)
+  await expect(row).toContainText('(1)')
+  await server.tmux('kill-session', '-t', countSession)
+  await expect(row).toContainText('(0)')
 
   await row.getByRole('button', { name: 'Edit E2E second' }).click()
   await row.getByLabel('Nickname for E2E second').fill('E2E renamed')

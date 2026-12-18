@@ -72,3 +72,8 @@ Verification: lint (including E2E tsc), Go unit/integration and shell checks pas
 Deployment: `9c2784d` deployed successfully with `make deploy`; loopback `/api/health` and `/` both returned HTTP 200. Owner device visual check and on-demand E2E run remain open.
 
 T8 contrast follow-up: status outlines now match the unchanged dialog green/red fill; indicator dots use the toolbar background to keep the solid server shapes legible. Tests: U: existing aggregate-state component test. I: n/a (CSS presentation only). E2E: T8 scenario now checks matching fill/outline and contrasting dots; run pending on demand.
+
+## T9 — Active session counts in Servers dialog
+Show each machine's live active tmux session count beside its nickname, derived from the existing per-machine sessions store and `sessions.changed` events.
+
+Tests: U: `ServersDialog.spec.ts` per-machine counts, zero state and live updates. I: n/a (presentation uses existing inventory/event path). E2E: `servers.spec.ts` add/remove a target session while dialog is open and verify count updates; written and type-checked, run pending on demand.

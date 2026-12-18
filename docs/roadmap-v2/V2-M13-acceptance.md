@@ -35,3 +35,7 @@
 
 - [x] Both server interiors show green for all healthy machines, red for any failed machine, neutral while unknown/loading or events disconnected; outlines match the status fill with contrasting indicator dots, and the Add server action remains. — U: T8 (ServerStatusIcon.spec.ts) · I: n/a (frontend presentation only; existing event transport unchanged) · E: T8 (servers.spec.ts, mocked live status transitions; written, run pending on demand).
 - [ ] (T8, owner) On-demand browser run and visual check on owner's devices remain open.
+
+## T9 — Active session counts in Servers dialog
+
+- [x] Each host/server row shows its active tmux session count, updates from session events, and shows zero for an empty inventory. — U: T9 (`ServersDialog.spec.ts`) · I: n/a (frontend presentation; inventory event path already covered) · E: T9 (`servers.spec.ts`, written and type-checked; run pending on demand).

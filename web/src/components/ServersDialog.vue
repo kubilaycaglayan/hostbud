@@ -6,6 +6,7 @@ import type { HostKey, Machine } from '@/api/types'
 import ConfirmDialog from './ConfirmDialog.vue'
 import FormError from './FormError.vue'
 import { useMachinesStore } from '@/stores/machines'
+import { useSessionsStore } from '@/stores/sessions'
 import { describeError, useToastsStore } from '@/stores/toasts'
 
 // V2-M13: other SSH servers. Adding one is two steps: scan its host keys,
@@ -15,6 +16,7 @@ const props = defineProps<{ compact?: boolean }>()
 const open = defineModel<boolean>('open', { default: false })
 
 const machines = useMachinesStore()
+const sessions = useSessionsStore()
 const toasts = useToastsStore()
 
 const label = ref('')
@@ -223,7 +225,7 @@ async function remove() {
               </div>
               <div v-else class="min-w-0 flex-1">
                 <p class="truncate font-bold">
-                  {{ m.label }} <span v-if="m.source !== 'custom'" class="font-normal text-muted">(this host)</span>
+                  {{ m.label }} <span class="font-normal text-muted" :aria-label="`${sessions.list(m.id).length} active tmux sessions`">({{ sessions.list(m.id).length }})</span> <span v-if="m.source !== 'custom'" class="font-normal text-muted">(this host)</span>
                 </p>
                 <p class="truncate text-sm text-muted">
                   <span v-if="m.address">{{ m.address }} · </span>{{ statusText(m) }}

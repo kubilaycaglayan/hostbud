@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import ServersDialog from './ServersDialog.vue'
 import type { Machine } from '@/api/types'
 import { useMachinesStore } from '@/stores/machines'
+import { useSessionsStore } from '@/stores/sessions'
 import { stubFetch } from '@/test-utils'
 
 const hostMachine: Machine = { id: 'host', label: 'Host', source: 'host', status: 'ok', os: 'Linux', home: '/home/dev', tmuxVersion: 'tmux 3.4', tmuxMissing: false }
@@ -47,6 +48,20 @@ describe('ServersDialog (V2-M13 T3)', () => {
     expect(rows[1]).toContain('Add the public key')
     // Only servers can be removed, never the host.
     expect($$('button[aria-label^="Remove "]').map((b) => b.getAttribute('aria-label'))).toEqual(['Remove Build box'])
+  })
+
+  it('shows per-machine active session counts and updates them from live events', async () => {
+    const calls = await mountDialog(() => ({ status: 200 }))
+    const sessions = useSessionsStore()
+    sessions.apply({ type: 'sessions.changed', machine: 'host', payload: { sessions: [{ name: 'one' } as never, { name: 'two' } as never] } })
+    sessions.apply({ type: 'sessions.changed', machine: server.id, payload: { sessions: [{ name: 'remote' } as never] } })
+    await flushPromises()
+    expect($$('[data-testid="server-row"]')[0].querySelector('[aria-label="2 active tmux sessions"]')).not.toBeNull()
+    expect($$('[data-testid="server-row"]')[1].querySelector('[aria-label="1 active tmux sessions"]')).not.toBeNull()
+    sessions.apply({ type: 'sessions.changed', machine: server.id, payload: { sessions: [] } })
+    await flushPromises()
+    expect($$('[data-testid="server-row"]')[1].querySelector('[aria-label="0 active tmux sessions"]')).not.toBeNull()
+    void calls
   })
 
   it('edits a configured server nickname through the server API', async () => {
