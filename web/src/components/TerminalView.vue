@@ -517,8 +517,8 @@ function applyFit(): boolean {
 }
 
 function refit() {
-  if (!applyFit()) return
-  if (!attachmentSuspended && !conn) {
+  applyFit()
+  if (shouldAttach() && !attachmentSuspended && !conn) {
     paintTerminal()
     connect()
   }
@@ -527,11 +527,7 @@ function refit() {
 function loadWebgl(t: Terminal) {
   try {
     const addon = new WebglAddon()
-    addon.onContextLoss(() => {
-      addon.dispose()
-      if (disposed || term.value !== t) return
-      loadWebgl(t)
-    })
+    addon.onContextLoss(() => addon.dispose())
     t.loadAddon(addon)
   } catch {
     // No WebGL: xterm's DOM renderer is used.
@@ -558,7 +554,7 @@ async function syncAttachment() {
   // Force layout so FitAddon sees the unhidden pane, then paint before
   // the browser composites an empty WebGL canvas.
   el.value?.getBoundingClientRect()
-  if (!applyFit()) return
+  applyFit()
   paintTerminal()
   if (!conn) connect()
 }

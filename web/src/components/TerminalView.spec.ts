@@ -673,7 +673,7 @@ describe('TerminalView', () => {
     w.unmount()
   })
 
-  it('does not attach at FitAddon\'s empty-box 2×1 size; it waits for a real pane', async () => {
+  it('does not fit to FitAddon\'s empty-box 2×1 size; it attaches at the last real size', async () => {
     const w = await mountTerm()
     FakeWS.all[0].onopen?.({} as Event)
     await w.setProps({ active: false })
@@ -681,47 +681,36 @@ describe('TerminalView', () => {
     h.fitSize = { cols: 2, rows: 1 }
     await w.setProps({ active: true })
     await flushPromises()
-    expect(FakeWS.all).toHaveLength(1)
+    expect(FakeWS.all).toHaveLength(2)
+    expect(FakeWS.all[1].url).toContain('&cols=100&rows=30')
+    expect(FakeWS.all[1].url).not.toContain('&cols=2&rows=1')
 
+    FakeWS.all[1].onopen?.({} as Event)
     h.fitSize = { cols: 120, rows: 35 }
     resizeCallback()
     await flushPromises()
     expect(FakeWS.all).toHaveLength(2)
-    expect(FakeWS.all[1].url).toContain('&cols=120&rows=35')
+    expect(FakeWS.all[1].sent).toEqual(['{"type":"resize","cols":120,"rows":35}'])
     w.unmount()
   })
 
-  it('does not attach on first mount until the pane has a real size', async () => {
+  it('does not shrink the first attach to FitAddon\'s empty-box 2×1 size', async () => {
     h.fitSize = { cols: 2, rows: 1 }
     const w = await mountTerm()
-    expect(FakeWS.all).toHaveLength(0)
-    h.fitSize = { cols: 80, rows: 24 }
-    resizeCallback()
-    await flushPromises()
     expect(FakeWS.all).toHaveLength(1)
     expect(FakeWS.all[0].url).toContain('&cols=80&rows=24')
+    expect(FakeWS.all[0].url).not.toContain('&cols=2&rows=1')
+    expect(h.fitCalls).toBe(0)
     w.unmount()
   })
 
-  it('recreates the WebGL renderer after a context loss', async () => {
+  it('disposes the WebGL renderer after a context loss without recreating it', async () => {
     const w = await mountTerm()
     expect(h.webgl).toHaveLength(1)
     h.webgl[0].lose()
     expect(h.webgl[0].disposed).toBe(true)
-    expect(h.webgl).toHaveLength(2)
-    expect(h.webgl[1].disposed).toBe(false)
-    h.webgl[1].lose()
-    expect(h.webgl[1].disposed).toBe(true)
-    expect(h.webgl).toHaveLength(3)
-    w.unmount()
-  })
-
-  it('does not recreate WebGL after the terminal is unmounted', async () => {
-    const w = await mountTerm()
-    const addon = h.webgl[0]
-    w.unmount()
-    addon.lose()
     expect(h.webgl).toHaveLength(1)
+    w.unmount()
   })
 
   it('selects the word under a long touch press so the mobile Copy action can use it', async () => {
