@@ -60,4 +60,10 @@ describe('UI theme token contrast', () => {
       }
     }
   })
+
+  it('paints empty xterm frames with the theme background', () => {
+    assert.match(css, /\.xterm \.xterm-viewport,\s*\.xterm \.xterm-screen canvas \{\s*background-color: var\(--hb-bg\);/)
+    const rule = css.slice(css.indexOf('.xterm .xterm-viewport'))
+    assert.equal(/!important/.test(rule.slice(0, 160)), false)
+  })
 })

@@ -73,6 +73,11 @@ test.describe('desktop', { tag: '@desktop' }, () => {
     await expect(ui.page.locator('[data-focused="true"] .xterm-helper-textarea')).toBeFocused()
     expect(await ui.tabNames()).toEqual([a, b, c])
     expect(await ui.activeTabName()).toBe(a)
+    // Kept xterm buffer is still on screen (not a blank 2×1 attach).
+    await expect.poll(() => ui.termText(a)).toContain(markers.get(a)!)
+    const size = await ui.page.evaluate((n) => window.__hostbud?.termSize(n), a)
+    expect(size?.rows ?? 0).toBeGreaterThanOrEqual(2)
+    expect(size?.cols ?? 0).toBeGreaterThanOrEqual(2)
   })
 
   // Close view from palette (T22); tmux session remains alive.

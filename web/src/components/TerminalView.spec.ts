@@ -545,10 +545,14 @@ describe('TerminalView', () => {
     await mountTerm()
     const ws = FakeWS.all[0]
     ws.onopen?.({} as Event)
+    const fitsAfterMount = h.fitCalls
+    resizeCallback()
+    expect(h.fitCalls).toBe(fitsAfterMount)
     h.fitSize = { cols: 132, rows: 40 }
     resizeCallback()
     resizeCallback()
     expect(ws.sent).toEqual(['{"type":"resize","cols":132,"rows":40}'])
+    expect(h.fitCalls).toBe(fitsAfterMount + 1)
   })
 
   it('detaches while hidden and refits before reattaching when visible', async () => {
@@ -687,6 +691,18 @@ describe('TerminalView', () => {
     w.unmount()
   })
 
+  it('does not attach on first mount until the pane has a real size', async () => {
+    h.fitSize = { cols: 2, rows: 1 }
+    const w = await mountTerm()
+    expect(FakeWS.all).toHaveLength(0)
+    h.fitSize = { cols: 80, rows: 24 }
+    resizeCallback()
+    await flushPromises()
+    expect(FakeWS.all).toHaveLength(1)
+    expect(FakeWS.all[0].url).toContain('&cols=80&rows=24')
+    w.unmount()
+  })
+
   it('recreates the WebGL renderer after a context loss', async () => {
     const w = await mountTerm()
     expect(h.webgl).toHaveLength(1)
@@ -694,7 +710,18 @@ describe('TerminalView', () => {
     expect(h.webgl[0].disposed).toBe(true)
     expect(h.webgl).toHaveLength(2)
     expect(h.webgl[1].disposed).toBe(false)
+    h.webgl[1].lose()
+    expect(h.webgl[1].disposed).toBe(true)
+    expect(h.webgl).toHaveLength(3)
     w.unmount()
+  })
+
+  it('does not recreate WebGL after the terminal is unmounted', async () => {
+    const w = await mountTerm()
+    const addon = h.webgl[0]
+    w.unmount()
+    addon.lose()
+    expect(h.webgl).toHaveLength(1)
   })
 
   it('selects the word under a long touch press so the mobile Copy action can use it', async () => {
