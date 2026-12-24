@@ -935,23 +935,28 @@ onUnmounted(() => {
         class="flex min-h-0 min-w-0 flex-1 flex-col"
       >
         <template v-if="layout.loaded && layout.tabs.length > 0">
-          <!-- Open terminal layouts remain mounted; inactive views detach. -->
-          <div
-            v-for="t in tabPanels"
-            v-show="t.id === layout.layout.activeTab"
-            :id="`tabpanel-${t.id}`"
-            :key="t.id"
-            role="group"
-            aria-label="Terminal workspace"
-            class="min-h-0 flex-1"
-          >
-            <TabView
-              :tab="t"
-              :active="t.id === layout.layout.activeTab"
-              :narrow="compact"
-              :focus-initial-terminal="focusInitialTerminal"
-              @initial-focus="focusInitialTerminal = false"
-            />
+          <!-- Stacked, still sized: display:none drops the WebGL frame and
+               flashes black on switch. Inactive views still detach. -->
+          <div class="relative min-h-0 flex-1">
+            <div
+              v-for="t in tabPanels"
+              :id="`tabpanel-${t.id}`"
+              :key="t.id"
+              role="group"
+              aria-label="Terminal workspace"
+              class="absolute inset-0 min-h-0"
+              :class="t.id === layout.layout.activeTab ? 'z-10' : 'z-0 opacity-0 pointer-events-none'"
+              :aria-hidden="t.id === layout.layout.activeTab ? undefined : 'true'"
+              :inert="t.id !== layout.layout.activeTab"
+            >
+              <TabView
+                :tab="t"
+                :active="t.id === layout.layout.activeTab"
+                :narrow="compact"
+                :focus-initial-terminal="focusInitialTerminal"
+                @initial-focus="focusInitialTerminal = false"
+              />
+            </div>
           </div>
         </template>
         <p

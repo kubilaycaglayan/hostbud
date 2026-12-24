@@ -24,12 +24,14 @@ const panes = computed(() => panesOf(props.tab.root))
     :focus-initial-terminal="props.focusInitialTerminal"
     @initial-focus="emit('initialFocus')"
   />
-  <template v-else>
+  <div v-else class="relative h-full">
     <div
       v-for="(p, i) in panes"
-      v-show="p.id === props.tab.focusedPane"
       :key="p.id"
-      class="h-full"
+      class="absolute inset-0 h-full"
+      :class="p.id === props.tab.focusedPane ? 'z-10' : 'z-0 opacity-0 pointer-events-none'"
+      :aria-hidden="p.id === props.tab.focusedPane ? undefined : 'true'"
+      :inert="p.id !== props.tab.focusedPane"
     >
       <TerminalView
         :pane-id="p.id"
@@ -47,5 +49,5 @@ const panes = computed(() => panesOf(props.tab.root))
         @cycle-pane="layout.cycleFocus(props.tab.id)"
       />
     </div>
-  </template>
+  </div>
 </template>

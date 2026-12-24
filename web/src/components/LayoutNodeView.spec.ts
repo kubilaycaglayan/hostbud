@@ -67,7 +67,7 @@ describe('TabView on narrow screens', () => {
     const w = mount(TabView, { props: { tab: layout.tabs[0], active: true, narrow: true }, global: { stubs } })
     expect(w.find('[data-split]').exists()).toBe(false)
     const shown = () =>
-      w.findAll('terminal-view-stub').filter((t) => (t.element.parentElement as HTMLElement).style.display !== 'none')
+      w.findAll('terminal-view-stub').filter((t) => t.element.parentElement?.getAttribute('aria-hidden') !== 'true')
     expect(shown().map((t) => t.attributes('session'))).toEqual(['c'])
     expect(shown()[0].attributes()).toMatchObject({ paneindex: '3', panecount: '3', narrow: 'true', active: 'true' })
     // Hidden panes don't take input or refit.

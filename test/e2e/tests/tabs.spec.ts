@@ -58,6 +58,11 @@ test.describe('desktop', { tag: '@desktop' }, () => {
     await openAll(ui, target, [a, b, c])
     expect(await ui.tabNames()).toEqual([a, b, c])
     expect(await ui.activeTabName()).toBe(c)
+    const workspaceDisplay = await ui.page.locator('[role="group"][aria-label="Terminal workspace"]').evaluateAll(
+      (els) => els.map((el) => getComputedStyle(el).display),
+    )
+    expect(workspaceDisplay.length).toBe(3)
+    expect(workspaceDisplay.every((display) => display !== 'none')).toBe(true)
 
     const markers = new Map<string, string>()
     for (const n of [a, b, c]) markers.set(n, await typeInTab(ui, target, n))

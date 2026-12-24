@@ -510,6 +510,12 @@ describe('tabs', () => {
     // Only the active tab's terminal takes input; the other stays mounted.
     const stubs = wrapper.findAll('main terminal-view-stub')
     expect(stubs.map((s) => s.attributes('active'))).toEqual(['false', 'true'])
+    const panels = wrapper.findAll('[role="group"][aria-label="Terminal workspace"]')
+    expect(panels).toHaveLength(2)
+    expect(panels[0].classes()).toContain('opacity-0')
+    expect(panels[1].classes()).not.toContain('opacity-0')
+    expect((panels[0].element as HTMLElement).style.display).not.toBe('none')
+    expect((panels[1].element as HTMLElement).style.display).not.toBe('none')
 
     await wrapper.get('button[aria-label="acc-a"]').trigger('click')
     expect(terms(wrapper)).toEqual(['acc-a', 'acc-b'])

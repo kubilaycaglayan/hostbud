@@ -113,6 +113,8 @@ let disposeTouchScroll = () => {}
 let disposeClipboardImagePaste = () => {}
 let attachmentSuspended = false
 let attachGeneration = 0
+let attachBurst: Uint8Array[] | null = null
+let attachBurstTimer: ReturnType<typeof setTimeout> | null = null
 let disposed = false
 let touchSelectTimer: ReturnType<typeof setTimeout> | null = null
 let backspaceRepeatTimer: ReturnType<typeof setTimeout> | null = null
@@ -432,26 +434,60 @@ function finishAltClick(event: MouseEvent) {
   }, target, t.modes.applicationCursorKeysMode)
 }
 
+function concatBytes(chunks: Uint8Array[]): Uint8Array {
+  const total = chunks.reduce((n, chunk) => n + chunk.length, 0)
+  const out = new Uint8Array(total)
+  let offset = 0
+  for (const chunk of chunks) {
+    out.set(chunk, offset)
+    offset += chunk.length
+  }
+  return out
+}
+
+function writeOutput(bytes: Uint8Array) {
+  const t = term.value
+  if (!t) return
+  const measuring = diagnosticsOpen.value
+  const started = measuring ? performance.now() : 0
+  t.write(bytes, () => {
+    if (measuring && diagnosticsOpen.value) {
+      requestAnimationFrame(() => {
+        if (diagnosticsOpen.value) diagnostics.renderMs = performance.now() - started
+      })
+    }
+  })
+}
+
+function flushAttachBurst() {
+  if (attachBurstTimer) {
+    clearTimeout(attachBurstTimer)
+    attachBurstTimer = null
+  }
+  const chunks = attachBurst
+  attachBurst = null
+  if (chunks?.length) writeOutput(concatBytes(chunks))
+}
+
 /** Attaches, and keeps re-attaching after drops (api/term.ts TermSession). */
 function connect() {
   const t = term.value
   if (!t) return
   conn?.close()
+  flushAttachBurst()
+  attachBurst = []
   conn = new TermSession({
     url: () => {
       last = { cols: t.cols, rows: t.rows }
       return termURL(props.machine, props.session, t.cols, t.rows)
     },
     onData: (bytes) => {
-      const measuring = diagnosticsOpen.value
-      const started = measuring ? performance.now() : 0
-      t.write(bytes, () => {
-        if (measuring && diagnosticsOpen.value) {
-          requestAnimationFrame(() => {
-            if (diagnosticsOpen.value) diagnostics.renderMs = performance.now() - started
-          })
-        }
-      })
+      if (attachBurst) {
+        attachBurst.push(bytes)
+        if (!attachBurstTimer) attachBurstTimer = setTimeout(flushAttachBurst, 16)
+        return
+      }
+      writeOutput(bytes)
     },
     onDiagnostics: (value) => {
       Object.assign(diagnostics, value)
@@ -957,6 +993,9 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   stopBackspaceRepeat()
   window.removeEventListener('hostbud:toggle-keyboard', toggleStandaloneKeyboard)
+  if (attachBurstTimer) clearTimeout(attachBurstTimer)
+  attachBurstTimer = null
+  attachBurst = null
   disposed = true
   finishTouchSelection()
   disposeBackgroundBlur()

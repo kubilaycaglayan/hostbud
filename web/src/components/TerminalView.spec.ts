@@ -434,6 +434,7 @@ describe('TerminalView', () => {
     const ws = FakeWS.all[0]
     ws.onopen?.({} as Event)
     ws.onmessage?.({ data: new TextEncoder().encode('\x1b[48;2;44;46;50m Ask the prompt \x1b[0m').buffer } as MessageEvent)
+    await new Promise((r) => setTimeout(r, 20))
     const written = [...terminal.written]
     expect(terminal.options.minimumContrastRatio).toBe(4.5)
     const theme = useThemeStore()
@@ -526,12 +527,25 @@ describe('TerminalView', () => {
     expect(w.get('button[aria-label="Terminal actions"]').classes()).toContain('touch-target')
   })
 
+  it('writes the first attach frames as one xterm update', async () => {
+    const w = await mountTerm()
+    const ws = FakeWS.all[0]
+    ws.onopen?.({} as Event)
+    ws.onmessage?.({ data: new TextEncoder().encode('\x1b[2J').buffer } as MessageEvent)
+    ws.onmessage?.({ data: new TextEncoder().encode('prompt$ ').buffer } as MessageEvent)
+    expect(h.terms[0].written).toEqual([])
+    await new Promise((r) => setTimeout(r, 20))
+    expect(h.terms[0].written).toEqual(['\x1b[2Jprompt$ '])
+    w.unmount()
+  })
+
   it('attaches with the fitted size and bridges bytes both ways', async () => {
     const w = await mountTerm()
     const ws = FakeWS.all[0]
     expect(ws.url).toBe('ws://localhost:3000/ws/term?machine=host&session=acc-a&cols=100&rows=30')
     ws.onopen?.({} as Event)
     ws.onmessage?.({ data: new TextEncoder().encode('prompt$ ').buffer } as MessageEvent)
+    await new Promise((r) => setTimeout(r, 20))
     expect(h.terms[0].written).toEqual(['prompt$ '])
     h.terms[0].onDataFn('ls\r')
     expect(new TextDecoder().decode(ws.sent[0] as Uint8Array)).toBe('ls\r')
