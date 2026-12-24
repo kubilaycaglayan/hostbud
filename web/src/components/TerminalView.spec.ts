@@ -23,6 +23,7 @@ const h = vi.hoisted(() => {
     selection = ''
     selectionRange: [number, number, number] | null = null
     scrollLines = vi.fn()
+    refresh = vi.fn()
     selectionChanged: () => void = () => {}
     select = vi.fn((column: number, row: number, length: number) => {
       this.selectionRange = [column, row, length]
@@ -91,6 +92,8 @@ const h = vi.hoisted(() => {
   const h = {
     terms: [] as FakeTerminal[],
     fitSize: { cols: 100, rows: 30 },
+    fitCalls: 0,
+    webgl: [] as { disposed: boolean; lose: () => void }[],
     FakeTerminal,
     linkClick: (() => {}) as (ev: MouseEvent, uri: string) => void,
   }
@@ -106,13 +109,34 @@ vi.mock('@xterm/addon-fit', () => ({
     activate(t: FakeTerminal) {
       this.t = t
     }
+    proposeDimensions() {
+      return { cols: h.fitSize.cols, rows: h.fitSize.rows }
+    }
     fit() {
+      h.fitCalls++
       this.t!.cols = h.fitSize.cols
       this.t!.rows = h.fitSize.rows
     }
   },
 }))
-vi.mock('@xterm/addon-webgl', () => ({ WebglAddon: class { onContextLoss() {} } }))
+vi.mock('@xterm/addon-webgl', () => ({
+  WebglAddon: class {
+    disposed = false
+    private loss = () => {}
+    constructor() {
+      h.webgl.push(this)
+    }
+    onContextLoss(fn: () => void) {
+      this.loss = fn
+    }
+    dispose() {
+      this.disposed = true
+    }
+    lose() {
+      this.loss()
+    }
+  },
+}))
 vi.mock('@xterm/addon-web-links', () => ({
   WebLinksAddon: class {
     constructor(handler: (ev: MouseEvent, uri: string) => void) {
@@ -169,6 +193,8 @@ beforeEach(() => {
   setActivePinia(createPinia())
   h.terms = []
   h.fitSize = { cols: 100, rows: 30 }
+  h.fitCalls = 0
+  h.webgl = []
   FakeWS.all = []
   terminalResizeCallbacks = []
   headerResizeCallbacks = []
@@ -616,6 +642,56 @@ describe('TerminalView', () => {
     expect(t.focused).toBe(0)
     expect(FakeWS.all).toHaveLength(2)
     expect(FakeWS.all[1].url).toContain('&cols=120&rows=35')
+    w.unmount()
+  })
+
+  it('paints the kept buffer and skips a no-op fit when an inactive tab is shown', async () => {
+    const w = await mountTerm()
+    FakeWS.all[0].onopen?.({} as Event)
+    const t = h.terms[0]
+    const fitsOnMount = h.fitCalls
+    expect(t.refresh).toHaveBeenCalled()
+    t.refresh.mockClear()
+
+    await w.setProps({ active: false })
+    resizeCallback()
+    expect(h.fitCalls).toBe(fitsOnMount)
+
+    h.fitSize = { cols: 100, rows: 30 }
+    await w.setProps({ active: true })
+    await flushPromises()
+    expect(t.refresh).toHaveBeenCalled()
+    expect(h.fitCalls).toBe(fitsOnMount)
+    expect(FakeWS.all).toHaveLength(2)
+    expect(FakeWS.all[1].url).toContain('&cols=100&rows=30')
+    w.unmount()
+  })
+
+  it('does not attach at FitAddon\'s empty-box 2×1 size; it waits for a real pane', async () => {
+    const w = await mountTerm()
+    FakeWS.all[0].onopen?.({} as Event)
+    await w.setProps({ active: false })
+
+    h.fitSize = { cols: 2, rows: 1 }
+    await w.setProps({ active: true })
+    await flushPromises()
+    expect(FakeWS.all).toHaveLength(1)
+
+    h.fitSize = { cols: 120, rows: 35 }
+    resizeCallback()
+    await flushPromises()
+    expect(FakeWS.all).toHaveLength(2)
+    expect(FakeWS.all[1].url).toContain('&cols=120&rows=35')
+    w.unmount()
+  })
+
+  it('recreates the WebGL renderer after a context loss', async () => {
+    const w = await mountTerm()
+    expect(h.webgl).toHaveLength(1)
+    h.webgl[0].lose()
+    expect(h.webgl[0].disposed).toBe(true)
+    expect(h.webgl).toHaveLength(2)
+    expect(h.webgl[1].disposed).toBe(false)
     w.unmount()
   })
 
