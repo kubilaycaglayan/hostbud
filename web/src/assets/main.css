@@ -257,6 +257,12 @@ button {
   font-size: 16px;
 }
 
+/* Empty WebGL frames should match the theme, not xterm's default #000. */
+.xterm .xterm-viewport,
+.xterm .xterm-screen canvas {
+  background-color: var(--hb-bg);
+}
+
 /* Keep the visible choice compact on touch screens; its label retains the
    44 px target from touch-target. Native radios inherit a 44 px minimum above. */
 input[type='radio'].theme-radio {

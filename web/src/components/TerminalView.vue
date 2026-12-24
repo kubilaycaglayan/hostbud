@@ -7,7 +7,7 @@ import { WebLinksAddon } from '@xterm/addon-web-links'
 import { WebglAddon } from '@xterm/addon-webgl'
 import { Terminal } from '@xterm/xterm'
 import { Folder, GitBranch } from 'lucide-vue-next'
-import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
 import { TermSession, termURL, type SessionState, type TerminalDiagnostics } from '@/api/term'
 import { ApiError, copyModeApi, filesystemApi, terminalOutputApi } from '@/api/client'
 import { blurActiveFieldOnHide } from '@/lib/pageFocus'
@@ -112,6 +112,7 @@ let disposeVisibilityListener = () => {}
 let disposeTouchScroll = () => {}
 let disposeClipboardImagePaste = () => {}
 let attachmentSuspended = false
+let attachGeneration = 0
 let disposed = false
 let touchSelectTimer: ReturnType<typeof setTimeout> | null = null
 let backspaceRepeatTimer: ReturnType<typeof setTimeout> | null = null
@@ -475,28 +476,74 @@ function connect() {
   updateLatencyMeasurement()
 }
 
-/** Fits the terminal to its box and tells the server about new sizes. */
-function refit() {
+function shouldAttach() {
+  return props.active && document.visibilityState === 'visible'
+}
+
+/** FitAddon's empty-box minimum is 2×1. A real pane is at least two rows. */
+function layoutReady(dims: { cols: number; rows: number } | undefined): dims is { cols: number; rows: number } {
+  return !!dims && dims.rows >= 2
+}
+
+function paintTerminal() {
   const t = term.value
-  // A hidden tab has no size: keep tmux at its last one until it's shown.
-  if (!t || !fit || !props.active || document.visibilityState !== 'visible') return
+  if (!t) return
+  t.refresh(0, Math.max(0, t.rows - 1))
+}
+
+/** Fits the terminal to its box and tells the server about new sizes. */
+function applyFit(): boolean {
+  const t = term.value
+  if (!t || !fit || !shouldAttach()) return false
+  let dims: { cols: number; rows: number } | undefined
   try {
-    fit.fit()
+    dims = fit.proposeDimensions() ?? undefined
   } catch {
-    return // not laid out yet
+    return false
+  }
+  if (!layoutReady(dims)) return false
+  if (t.cols !== dims.cols || t.rows !== dims.rows) {
+    try {
+      fit.fit()
+    } catch {
+      return false
+    }
   }
   if (t.cols !== last.cols || t.rows !== last.rows) {
     last = { cols: t.cols, rows: t.rows }
     conn?.resize(t.cols, t.rows)
+  }
+  return true
+}
+
+function refit() {
+  if (!applyFit()) return
+  if (!attachmentSuspended && !conn) {
+    paintTerminal()
+    connect()
+  }
+}
+
+function loadWebgl(t: Terminal) {
+  try {
+    const addon = new WebglAddon()
+    addon.onContextLoss(() => {
+      addon.dispose()
+      if (disposed || term.value !== t) return
+      loadWebgl(t)
+    })
+    t.loadAddon(addon)
+  } catch {
+    // No WebGL: xterm's DOM renderer is used.
   }
 }
 
 /** A connected tmux client participates in the session's shared size
  * calculation even when its page is hidden. Detach inactive views so their
  * stale PTY dimensions cannot constrain another visible terminal. */
-function syncAttachment() {
-  const shouldAttach = props.active && document.visibilityState === 'visible'
-  if (!shouldAttach) {
+async function syncAttachment() {
+  const generation = ++attachGeneration
+  if (!shouldAttach()) {
     if (conn) {
       conn.close()
       conn = null
@@ -506,8 +553,14 @@ function syncAttachment() {
   }
   if (!attachmentSuspended && conn) return
   attachmentSuspended = false
-  refit()
-  connect()
+  await nextTick()
+  if (generation !== attachGeneration || disposed) return
+  // Force layout so FitAddon sees the unhidden pane, then paint before
+  // the browser composites an empty WebGL canvas.
+  el.value?.getBoundingClientRect()
+  if (!applyFit()) return
+  paintTerminal()
+  if (!conn) connect()
 }
 
 /** Sets up the terminal's hidden input for on-screen keyboards: no
@@ -767,13 +820,7 @@ onMounted(async () => {
   disposeClipboardImagePaste = () => t.textarea?.removeEventListener('paste', pasteImage, true)
   disposeTouchScroll = attachTouchScroll(el.value!, cellHeight, (direction, lines) => copyMode.swipe(direction, lines))
   prepareInput(t.textarea)
-  try {
-    const webgl = new WebglAddon()
-    webgl.onContextLoss(() => webgl.dispose())
-    t.loadAddon(webgl)
-  } catch {
-    // No WebGL: xterm's DOM renderer is used.
-  }
+  loadWebgl(t)
   term.value = t
   watch(currentFontSize, (fontSize) => {
     t.options.fontSize = fontSize

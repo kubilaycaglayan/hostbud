@@ -574,10 +574,12 @@ describe('TerminalView', () => {
       const beforeReattach = FakeWS.all.length
       Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' })
       document.dispatchEvent(new Event('visibilitychange'))
+      await flushPromises()
       expect(FakeWS.all.length).toBeGreaterThan(beforeReattach)
       expect(FakeWS.all.slice(beforeReattach).every((socket) => socket.url.includes('&cols=80&rows=24'))).toBe(true)
       const afterReattach = FakeWS.all.length
       document.dispatchEvent(new Event('visibilitychange'))
+      await flushPromises()
       expect(FakeWS.all).toHaveLength(afterReattach)
       w.unmount()
     } finally {
