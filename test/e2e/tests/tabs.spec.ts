@@ -73,11 +73,16 @@ test.describe('desktop', { tag: '@desktop' }, () => {
     await expect(ui.page.locator('[data-focused="true"] .xterm-helper-textarea')).toBeFocused()
     expect(await ui.tabNames()).toEqual([a, b, c])
     expect(await ui.activeTabName()).toBe(a)
-    // Kept xterm buffer is still on screen (not a blank 2×1 attach).
-    await expect.poll(() => ui.termText(a)).toContain(markers.get(a)!)
-    const size = await ui.page.evaluate((n) => window.__hostbud?.termSize(n), a)
-    expect(size?.rows ?? 0).toBeGreaterThanOrEqual(2)
-    expect(size?.cols ?? 0).toBeGreaterThanOrEqual(2)
+    await ui.assertVisibleTerminal(a, markers.get(a)!)
+  })
+
+  test('an attached session shows tmux cells on an uncovered xterm canvas', async ({ ui, target }) => {
+    const [name] = await newSessions(target, 'e2e-cv')
+    await ui.open()
+    await ui.openTerminal(name)
+    await expect.poll(() => attached(target, name), { timeout: 15_000 }).toBe('1')
+    await expect.poll(() => promptLine(target, name)).toMatch(/\$$/)
+    await ui.assertVisibleTerminal(name, /\S/)
   })
 
   // Close view from palette (T22); tmux session remains alive.
@@ -173,7 +178,10 @@ test('phone: open sessions switch from the tree drawer', { tag: '@phone' }, asyn
   }
   expect(await ui.tabNames()).toEqual([a, b])
   await expect(ui.page.getByRole('tablist', { name: 'Open terminals' })).toHaveCount(0)
-  await typeInTab(ui, target, a, true)
+  const markerA = await typeInTab(ui, target, a, true)
   await typeInTab(ui, target, b, true)
   expect(await attached(target, a)).toBe('0')
+  await ui.showList()
+  await ui.page.getByRole('button', { name: a, exact: true }).tap()
+  await ui.assertVisibleTerminal(a, markerA)
 })

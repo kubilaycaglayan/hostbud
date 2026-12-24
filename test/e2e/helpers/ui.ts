@@ -205,6 +205,25 @@ export class UI {
     return this.page.evaluate((s) => window.__hostbud?.termText(s) ?? '', session)
   }
 
+  /** The focused xterm shows `needle` at a real size, and WebGL canvases
+   * have no CSS fill (that hid cells as a solid theme background). */
+  async assertVisibleTerminal(name: string, needle: string | RegExp): Promise<void> {
+    await this.waitForTerminal(name)
+    await expect.poll(() => this.termText(name)).toMatch(needle)
+    const size = await this.page.evaluate((n) => window.__hostbud?.termSize(n), name)
+    expect(size?.rows ?? 0).toBeGreaterThanOrEqual(2)
+    expect(size?.cols ?? 0).toBeGreaterThanOrEqual(2)
+    const backgrounds = await this.page.locator('[data-focused="true"] .xterm-screen canvas').evaluateAll(
+      (canvases) => canvases.map((canvas) => getComputedStyle(canvas).backgroundColor),
+    )
+    for (const background of backgrounds) {
+      expect(
+        background === 'transparent' || background === 'rgba(0, 0, 0, 0)',
+        `xterm canvas CSS background ${background} hides cells`,
+      ).toBe(true)
+    }
+  }
+
   /** The mounted terminals: session, in the active tab, focused. */
   panes(): Promise<{ session: string; active: boolean; focused: boolean }[]> {
     return this.page.evaluate(() => window.__hostbud?.panes() ?? [])
